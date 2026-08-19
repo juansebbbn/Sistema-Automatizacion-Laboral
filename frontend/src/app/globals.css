@@ -1,8 +1,19 @@
 @import "tailwindcss";
 
+/*
+ * CAMBIOS.md (19/08/2026): el boilerplate de create-next-app traía un modo oscuro automático
+ * (@media prefers-color-scheme: dark) que ponía --background en casi negro. Esta app no tiene
+ * ningún diseño oscuro — cada página usa texto oscuro (text-neutral-900, etc.) asumiendo un fondo
+ * claro — y esa regla de "body" no está dentro de ningún @layer de Tailwind, así que por las
+ * reglas de cascade layers le ganaba a las clases bg-neutral-50/bg-white de cada página en
+ * sistemas con modo oscuro activado: el fondo se volvía negro y el texto oscuro quedaba
+ * ilegible encima. Se saca el modo oscuro automático y se fija color-scheme: light para que los
+ * controles nativos del navegador (select, checkboxes, date picker) tampoco se auto-oscurezcan.
+ */
 :root {
   --background: #ffffff;
   --foreground: #171717;
+  color-scheme: light;
 }
 
 @theme inline {
@@ -10,13 +21,6 @@
   --color-foreground: var(--foreground);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
 }
 
 body {

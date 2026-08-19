@@ -366,3 +366,45 @@
 
 **Bloqueos o dudas (si aplica):**
 - Ninguno.
+
+---
+
+## [19/08/2026] — Fix: fondo negro tapando texto negro (modo oscuro del sistema)
+
+**Hecho:**
+- El usuario pidió que el negro de la UI quede solo en los botones, porque en algún lado el
+  fondo se ponía negro y tapaba letras que también eran negras.
+- Causa: `app/globals.css` traía el boilerplate default de `create-next-app`, con un
+  `@media (prefers-color-scheme: dark)` que pisaba `--background`/`--foreground` a casi negro
+  cuando el sistema operativo (o el navegador) del usuario tiene el modo oscuro activado. Esta
+  app no tiene ningún diseño oscuro — todas las páginas asumen fondo claro y usan texto oscuro
+  (`text-neutral-900`, etc.) directamente. Para colmo, la regla `body { background; color }` de
+  ese archivo no está dentro de ningún `@layer` de Tailwind, así que por las reglas de CSS
+  cascade layers le ganaba a las clases `bg-neutral-50`/`bg-white` de cada página aplicadas al
+  `<body>` (una regla sin capa le gana a cualquier regla en capa, sin importar especificidad) —
+  el fondo del `<body>` se volvía negro en sistemas con modo oscuro, y como varios `<main>` no
+  ponen su propio fondo (heredan el del body), el texto oscuro que ya tenían quedaba invisible.
+- `app/globals.css`: se saca el bloque de modo oscuro automático y se agrega
+  `color-scheme: light` en `:root` para que tampoco los controles nativos del navegador (select,
+  checkboxes, date picker) se auto-oscurezcan por el modo oscuro del sistema.
+- **Verificado**: `tsc`/`eslint`/`next build` limpios. Reproducido el bug con Playwright emulando
+  `colorScheme: "dark"` (`newContext({ colorScheme: "dark" })`) antes y después del cambio —
+  antes, el fondo se ponía negro; después, cada página se ve igual sin importar el modo del
+  sistema (fondo blanco/gris claro, texto oscuro, negro solo en botones y el link activo de la
+  navegación, ambos con texto blanco).
+
+**Decisiones técnicas tomadas:**
+- **Se elimina el modo oscuro automático en vez de diseñar una paleta oscura real:** el pedido
+  del usuario fue puntualmente "que el negro quede solo en los botones" — diseñar un tema oscuro
+  completo y coherente es un trabajo aparte (paleta, contraste, cada componente) que no fue lo
+  pedido; la app queda fija en el diseño claro que ya tenía en todas partes, sea cual sea el modo
+  del sistema operativo del usuario.
+
+**Pendiente / próximos pasos:**
+- Si en algún momento se quiere soportar modo oscuro de verdad, hay que diseñarlo a propósito
+  (paleta completa con buen contraste) en vez de dejar que el navegador lo dispare solo — la
+  causa raíz de este bug fue exactamente eso: una adaptación automática sin diseño detrás.
+- Backend y frontend quedaron corriendo al cierre de esta sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
