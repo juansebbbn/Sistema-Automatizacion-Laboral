@@ -1,7 +1,7 @@
 import BarraNavegacion from "@/components/BarraNavegacion";
 import FormularioGeneracion from "@/components/contenido/FormularioGeneracion";
 import TarjetaPosteo from "@/components/contenido/TarjetaPosteo";
-import { llamarApi } from "@/lib/api-cliente";
+import { llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
 import type { FormatoInfo, PosteoGenerado } from "@/lib/tipos";
 
@@ -10,10 +10,16 @@ import type { FormatoInfo, PosteoGenerado } from "@/lib/tipos";
 // posteo, llama a router.refresh() para que esta página vuelva a traer el historial actualizado.
 export default async function PaginaContenido() {
   const token = await obtenerTokenSesion();
-  const [formatos, historial] = await Promise.all([
-    llamarApi<FormatoInfo[]>("/api/contenido/formatos", { token }),
-    llamarApi<PosteoGenerado[]>("/api/contenido/historial", { token }),
-  ]);
+  let formatos: FormatoInfo[];
+  let historial: PosteoGenerado[];
+  try {
+    [formatos, historial] = await Promise.all([
+      llamarApi<FormatoInfo[]>("/api/contenido/formatos", { token }),
+      llamarApi<PosteoGenerado[]>("/api/contenido/historial", { token }),
+    ]);
+  } catch (error) {
+    redirigirSiSesionInvalida(error);
+  }
 
   return (
     <>

@@ -2,7 +2,7 @@ import BarraNavegacion from "@/components/BarraNavegacion";
 import FormularioImportarCsv from "@/components/networking/FormularioImportarCsv";
 import FormularioGuiaBusqueda from "@/components/networking/FormularioGuiaBusqueda";
 import TablaContactos from "@/components/networking/TablaContactos";
-import { llamarApi } from "@/lib/api-cliente";
+import { llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
 import type { ContactoNetworking } from "@/lib/tipos";
 
@@ -10,7 +10,12 @@ import type { ContactoNetworking } from "@/lib/tipos";
 // resto de los módulos; el formulario de importación llama a router.refresh() al terminar.
 export default async function PaginaNetworking() {
   const token = await obtenerTokenSesion();
-  const contactos = await llamarApi<ContactoNetworking[]>("/api/networking/contactos", { token });
+  let contactos: ContactoNetworking[];
+  try {
+    contactos = await llamarApi<ContactoNetworking[]>("/api/networking/contactos", { token });
+  } catch (error) {
+    redirigirSiSesionInvalida(error);
+  }
 
   return (
     <>

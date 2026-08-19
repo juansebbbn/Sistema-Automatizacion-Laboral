@@ -1,12 +1,17 @@
 import BarraNavegacion from "@/components/BarraNavegacion";
 import TableroCandidaturas from "@/components/candidaturas/TableroCandidaturas";
-import { llamarApi } from "@/lib/api-cliente";
+import { llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
 import type { Candidatura } from "@/lib/tipos";
 
 export default async function PaginaCandidaturas() {
   const token = await obtenerTokenSesion();
-  const candidaturas = await llamarApi<Candidatura[]>("/api/candidaturas", { token });
+  let candidaturas: Candidatura[];
+  try {
+    candidaturas = await llamarApi<Candidatura[]>("/api/candidaturas", { token });
+  } catch (error) {
+    redirigirSiSesionInvalida(error);
+  }
 
   return (
     <>

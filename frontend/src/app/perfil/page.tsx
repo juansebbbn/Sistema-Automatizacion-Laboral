@@ -1,7 +1,7 @@
 import BarraNavegacion from "@/components/BarraNavegacion";
 import FormularioAuditoria from "@/components/auditor/FormularioAuditoria";
 import ListaHistorialAuditorias from "@/components/auditor/ListaHistorialAuditorias";
-import { llamarApi } from "@/lib/api-cliente";
+import { llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
 import type { AuditoriaRespuesta } from "@/lib/tipos";
 
@@ -10,7 +10,12 @@ import type { AuditoriaRespuesta } from "@/lib/tipos";
 // nueva, llama a router.refresh() para que este server component vuelva a traer la lista.
 export default async function PaginaAuditorPerfil() {
   const token = await obtenerTokenSesion();
-  const historial = await llamarApi<AuditoriaRespuesta[]>("/api/auditor/perfil/historial", { token });
+  let historial: AuditoriaRespuesta[];
+  try {
+    historial = await llamarApi<AuditoriaRespuesta[]>("/api/auditor/perfil/historial", { token });
+  } catch (error) {
+    redirigirSiSesionInvalida(error);
+  }
 
   return (
     <>

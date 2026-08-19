@@ -1,6 +1,6 @@
 import BarraNavegacion from "@/components/BarraNavegacion";
 import FichaContacto from "@/components/networking/FichaContacto";
-import { llamarApi } from "@/lib/api-cliente";
+import { llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
 import type { ContactoNetworking, InteraccionNetworking } from "@/lib/tipos";
 
@@ -8,10 +8,16 @@ export default async function PaginaContacto({ params }: { params: Promise<{ id:
   const { id } = await params;
   const token = await obtenerTokenSesion();
 
-  const [contacto, interacciones] = await Promise.all([
-    llamarApi<ContactoNetworking>(`/api/networking/contactos/${id}`, { token }),
-    llamarApi<InteraccionNetworking[]>(`/api/networking/contactos/${id}/interacciones`, { token }),
-  ]);
+  let contacto: ContactoNetworking;
+  let interacciones: InteraccionNetworking[];
+  try {
+    [contacto, interacciones] = await Promise.all([
+      llamarApi<ContactoNetworking>(`/api/networking/contactos/${id}`, { token }),
+      llamarApi<InteraccionNetworking[]>(`/api/networking/contactos/${id}/interacciones`, { token }),
+    ]);
+  } catch (error) {
+    redirigirSiSesionInvalida(error);
+  }
 
   return (
     <>

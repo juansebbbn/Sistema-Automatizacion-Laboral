@@ -1,8 +1,22 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+
+// Se llega con ?motivo=sesion_vencida desde /api/auth/sesion-invalida (lib/api-cliente.ts,
+// CAMBIOS.md 19/08/2026) cuando el JWT guardado ya no es válido — sin este aviso, el usuario
+// solo veía el formulario de login vacío sin entender por qué lo sacaron de la app. Aislado en su
+// propio componente + Suspense porque useSearchParams lo exige fuera de una página 100% estática.
+function AvisoSesionVencida() {
+  const sesionVencida = useSearchParams().get("motivo") === "sesion_vencida";
+  if (!sesionVencida) return null;
+  return (
+    <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
+      Tu sesión venció o ya no es válida — iniciá sesión de nuevo.
+    </p>
+  );
+}
 
 export default function PaginaLogin() {
   const router = useRouter();
@@ -40,6 +54,10 @@ export default function PaginaLogin() {
         className="w-full max-w-sm space-y-4 rounded-lg border border-neutral-200 bg-white p-8 shadow-sm"
       >
         <h1 className="text-xl font-semibold text-neutral-900">Iniciar sesión</h1>
+
+        <Suspense fallback={null}>
+          <AvisoSesionVencida />
+        </Suspense>
 
         <div className="space-y-1">
           <label htmlFor="email" className="block text-sm font-medium text-neutral-700">

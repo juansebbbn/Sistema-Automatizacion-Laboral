@@ -342,3 +342,27 @@
 
 **Bloqueos o dudas (si aplica):**
 - Ninguno.
+
+---
+
+## [19/08/2026] — Fix: páginas rotas con sesión inválida/vencida
+
+**Hecho:**
+- El usuario reportó "errores de Next en todas las secciones menos en Inicio y Onboarding". La causa: `llamarApi` (lib/api-cliente.ts) lanzaba un `Error` genérico ante cualquier respuesta no-2xx del backend, y **ninguna** de las 8 páginas restantes (teoría, auditor de perfil, contenido, ofertas, candidaturas x2, networking x2) envolvía sus llamadas en `try/catch` — un 401/403 (JWT vencido/inválido, o el usuario del token ya no existe) tiraba abajo la página entera con la pantalla de error de Next.js. Inicio y Onboarding "andaban" solo porque sus `catch` eran demasiado amplios (atrapaban *cualquier* error, incluido un 401/403, y lo trataban silenciosamente como "sin datos") — en realidad tampoco reaccionaban bien, solo lo disimulaban mostrando un dashboard/wizard vacío sin avisar que la sesión se había roto.
+- `lib/api-cliente.ts`: `llamarApi` ahora lanza `ErrorSesionInvalida` (una subclase de `Error`, no un cambio de firma) específicamente en 401/403, distinguible del resto de errores HTTP. Nueva función `redirigirSiSesionInvalida(error)`: si el error es `ErrorSesionInvalida` redirige a `/api/auth/sesion-invalida`; si no, relanza el error tal cual (no se ocultan bugs reales del backend, solo se maneja el caso puntual de sesión rota).
+- `app/api/auth/sesion-invalida/route.ts` (nuevo): route handler GET que borra la cookie `sesion_token` y redirige a `/login?motivo=sesion_vencida`. Hace falta este paso intermedio porque un Server Component no puede borrar cookies directamente (solo Route Handlers y Server Actions pueden) — sin borrar la cookie, `proxy.ts` la sigue viendo presente y rebota de `/login` de vuelta a `/`, un loop infinito.
+- Las 8 páginas que antes no manejaban ningún error ahora envuelven su fetch en `try/catch` y llaman a `redirigirSiSesionInvalida` en el catch. `app/page.tsx` (home) y `app/onboarding/page.tsx` se ajustaron para no seguir tragándose silenciosamente el caso de sesión inválida (siguen tragándose el resto de errores a propósito, ej. el 404 de "perfil no creado").
+- `app/login/page.tsx`: aviso ("Tu sesión venció o ya no es válida — iniciá sesión de nuevo") cuando se llega con `?motivo=sesion_vencida`, aislado en un componente `AvisoSesionVencida` + `<Suspense>` porque `useSearchParams` lo exige para no forzar dinámica a toda la página.
+- **Verificado**: `tsc`/`eslint`/`next build` limpios (24 rutas, `/login` y `/registro` siguen estáticas). Reproducido el bug real con una cookie con un JWT inválido vía `curl`: antes del fix hubiese sido un 500 sin manejar; con el fix, la cadena de redirects (`/networking` → `/api/auth/sesion-invalida` → `/login?motivo=sesion_vencida`) resuelve en 200 con la cookie ya borrada. Confirmado también con Playwright (screenshot del aviso en `/login`, y las 8 rutas cargando sin ningún error de consola con una sesión válida real).
+
+**Decisiones técnicas tomadas:**
+- **`ErrorSesionInvalida` como subclase de `Error`, no un objeto `{status, mensaje}` u otro shape:** mantiene `llamarApi<T>(): Promise<T>` con la misma firma para todo el código existente que no le importa el tipo de error — solo los `catch` que necesitan distinguirlo hacen `instanceof`.
+- **Redirigir a una ruta intermedia (`/api/auth/sesion-invalida`) en vez de que cada página borre la cookie:** un Server Component (que es donde vive `redirigirSiSesionInvalida`, llamado desde cada `page.tsx`) no tiene forma de mutar cookies — es una restricción del App Router, no una elección de diseño.
+- **Los demás errores (500, etc.) se siguen relanzando sin capturar:** el pedido era arreglar el caso de sesión rota, no ocultar errores reales del backend detrás de una pantalla silenciosa — eso sería peor para debuggear a futuro.
+
+**Pendiente / próximos pasos:**
+- Los route handlers de proxy que el frontend llama desde client components (ej. `app/api/networking/importar/route.ts`) todavía no tienen este mismo manejo explícito — si el JWT vence a mitad de una sesión activa, esas mutaciones puntuales van a devolver el 401/403 crudo del backend al fetch del cliente en vez de una redirección prolija. No se tocó en esta sesión porque el reporte del usuario era específicamente sobre las páginas que "se rompían" al navegar, no sobre acciones puntuales — queda como mejora futura si se repite.
+- Backend y frontend quedaron corriendo al cierre de esta sesión (el usuario pidió levantar el proyecto en local). Postgres vía Docker/colima también corriendo.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.

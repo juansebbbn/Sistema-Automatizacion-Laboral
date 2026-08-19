@@ -1,6 +1,6 @@
 import BarraNavegacion from "@/components/BarraNavegacion";
 import FichaCandidatura from "@/components/candidaturas/FichaCandidatura";
-import { llamarApi } from "@/lib/api-cliente";
+import { llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
 import type { Candidatura, EventoCandidatura } from "@/lib/tipos";
 
@@ -8,10 +8,16 @@ export default async function PaginaCandidatura({ params }: { params: Promise<{ 
   const { id } = await params;
   const token = await obtenerTokenSesion();
 
-  const [candidatura, eventos] = await Promise.all([
-    llamarApi<Candidatura>(`/api/candidaturas/${id}`, { token }),
-    llamarApi<EventoCandidatura[]>(`/api/candidaturas/${id}/eventos`, { token }),
-  ]);
+  let candidatura: Candidatura;
+  let eventos: EventoCandidatura[];
+  try {
+    [candidatura, eventos] = await Promise.all([
+      llamarApi<Candidatura>(`/api/candidaturas/${id}`, { token }),
+      llamarApi<EventoCandidatura[]>(`/api/candidaturas/${id}/eventos`, { token }),
+    ]);
+  } catch (error) {
+    redirigirSiSesionInvalida(error);
+  }
 
   return (
     <>

@@ -1,6 +1,6 @@
 import BarraNavegacion from "@/components/BarraNavegacion";
 import AsistenteOnboarding from "@/components/onboarding/AsistenteOnboarding";
-import { llamarApi } from "@/lib/api-cliente";
+import { ErrorSesionInvalida, llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
 import type { PerfilMarcaPersonal } from "@/lib/tipos";
 
@@ -12,8 +12,10 @@ async function obtenerPerfilExistente(): Promise<PerfilMarcaPersonal | null> {
 
   try {
     return await llamarApi<PerfilMarcaPersonal>("/api/onboarding/perfil", { token });
-  } catch {
-    // 404: todavía no se completó el bloque 1 — el wizard arranca vacío.
+  } catch (error) {
+    // 404: todavía no se completó el bloque 1 — el wizard arranca vacío. Sesión inválida
+    // (401/403) sí corta: ver redirigirSiSesionInvalida en lib/api-cliente.ts.
+    if (error instanceof ErrorSesionInvalida) redirigirSiSesionInvalida(error);
     return null;
   }
 }

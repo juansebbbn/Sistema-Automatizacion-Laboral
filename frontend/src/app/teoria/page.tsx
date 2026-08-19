@@ -1,6 +1,6 @@
 import BarraNavegacion from "@/components/BarraNavegacion";
 import TarjetaConcepto from "@/components/teoria/TarjetaConcepto";
-import { llamarApi } from "@/lib/api-cliente";
+import { llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
 import type { ConceptoTeorico, ReferenciaBibliografica } from "@/lib/tipos";
 
@@ -17,10 +17,16 @@ const CATEGORIAS: { valor: string; etiqueta: string }[] = [
 
 export default async function PaginaTeoria() {
   const token = await obtenerTokenSesion();
-  const [conceptos, bibliografia] = await Promise.all([
-    llamarApi<ConceptoTeorico[]>("/api/teoria/conceptos", { token }),
-    llamarApi<ReferenciaBibliografica[]>("/api/teoria/bibliografia", { token }),
-  ]);
+  let conceptos: ConceptoTeorico[];
+  let bibliografia: ReferenciaBibliografica[];
+  try {
+    [conceptos, bibliografia] = await Promise.all([
+      llamarApi<ConceptoTeorico[]>("/api/teoria/conceptos", { token }),
+      llamarApi<ReferenciaBibliografica[]>("/api/teoria/bibliografia", { token }),
+    ]);
+  } catch (error) {
+    redirigirSiSesionInvalida(error);
+  }
 
   return (
     <>

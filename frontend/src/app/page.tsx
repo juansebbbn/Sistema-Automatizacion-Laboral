@@ -1,7 +1,7 @@
 import Link from "next/link";
 import BarraNavegacion from "@/components/BarraNavegacion";
 import IndicadorProgreso from "@/components/IndicadorProgreso";
-import { llamarApi } from "@/lib/api-cliente";
+import { ErrorSesionInvalida, llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
 import type {
   AuditoriaRespuesta,
@@ -23,10 +23,13 @@ interface Modulo {
 // Trae cada recurso por separado y tolera que cualquiera falle (perfil sin completar da 404,
 // y ningún módulo depende de otro para poder mostrarse) — un solo endpoint caído no debe tirar
 // abajo todo el dashboard, cada card se degrada a su descripción genérica sin el dato en vivo.
+// La sesión inválida es la única excepción: ahí sí hay que cortar y redirigir (si no, esta
+// página quedaba mostrando un dashboard vacío sin avisar que en realidad la sesión venció).
 async function obtenerConToken<T>(path: string, token: string): Promise<T | null> {
   try {
     return await llamarApi<T>(path, { token });
-  } catch {
+  } catch (error) {
+    if (error instanceof ErrorSesionInvalida) redirigirSiSesionInvalida(error);
     return null;
   }
 }

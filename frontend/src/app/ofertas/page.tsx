@@ -3,7 +3,7 @@ import BarraNavegacion from "@/components/BarraNavegacion";
 import PanelKeywords from "@/components/ofertas/PanelKeywords";
 import TarjetaOferta from "@/components/ofertas/TarjetaOferta";
 import FormularioAnalisis from "@/components/ofertas/FormularioAnalisis";
-import { llamarApi } from "@/lib/api-cliente";
+import { llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
 import type { KeywordBusqueda, OfertaResultado } from "@/lib/tipos";
 
@@ -47,10 +47,16 @@ export default async function PaginaOfertas({
   if (pais) query.set("pais", pais);
   if (plataformaOrigen) query.set("plataformaOrigen", plataformaOrigen);
 
-  const [keywords, ofertas] = await Promise.all([
-    llamarApi<KeywordBusqueda[]>("/api/ofertas/keywords", { token }),
-    llamarApi<OfertaResultado[]>(`/api/ofertas/buscar?${query.toString()}`, { token }),
-  ]);
+  let keywords: KeywordBusqueda[];
+  let ofertas: OfertaResultado[];
+  try {
+    [keywords, ofertas] = await Promise.all([
+      llamarApi<KeywordBusqueda[]>("/api/ofertas/keywords", { token }),
+      llamarApi<OfertaResultado[]>(`/api/ofertas/buscar?${query.toString()}`, { token }),
+    ]);
+  } catch (error) {
+    redirigirSiSesionInvalida(error);
+  }
 
   const soloUnaPlataforma = plataformaOrigen && plataformaOrigen !== "otras";
 
