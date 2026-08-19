@@ -1,0 +1,68 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: automatizacion-laboral-backend
+
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/automatizacion_laboral}
+    username: ${DB_USUARIO:postgres}
+    password: ${DB_PASSWORD:postgres}
+
+  jpa:
+    hibernate:
+      # Flyway es la única fuente de verdad del esquema (ver db/migration) — Hibernate solo valida
+      # que las entidades coincidan con lo que ya migró, nunca genera ni altera tablas por su cuenta.
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        format_sql: true
+
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+  servlet:
+    multipart:
+      # El Connections.csv de LinkedIn puede superar el default de 1MB de Spring Boot en cuentas
+      # con muchos contactos (SPEC.md sección 10.1) — 10MB da margen de sobra.
+      max-file-size: 10MB
+      max-request-size: 10MB
+
+# Configuración propia de la app (fuera del namespace de Spring) — ver com.proyecto.config.PropiedadesApp
+app:
+  jwt:
+    secret: ${JWT_SECRET:cambiar-este-secreto-en-produccion-minimo-256-bits-de-longitud}
+    # Ver SPEC.md sección 3: token de vida larga (7 días) es una desviación intencional para
+    # uso personal de bajo tráfico, no un descuido del esquema típico de refresh token corto.
+    expiracion-minutos: 10080
+  admin:
+    # Credenciales usadas SOLO para crear la fila única de "usuarios" la primera vez que arranca
+    # la app con la tabla vacía (ver com.proyecto.auth.BootstrapUsuarioAdmin). No se vuelven a leer
+    # después de creado el usuario.
+    email: ${ADMIN_EMAIL:admin@ejemplo.com}
+    password-inicial: ${ADMIN_PASSWORD_INICIAL:cambiame}
+  cors:
+    origen-permitido: ${CORS_ORIGEN_PERMITIDO:http://localhost:3000}
+
+anthropic:
+  api-key: ${ANTHROPIC_API_KEY:}
+  # claude-sonnet-5 balancea calidad/costo para prompts de negocio (auditor, contenido, ofertas)
+  # — no hace falta el modelo más grande para este tipo de tareas de texto acotado.
+  modelo: ${ANTHROPIC_MODELO:claude-sonnet-5}
+  max-tokens: ${ANTHROPIC_MAX_TOKENS:2048}
+
+# Fuentes externas de ofertas (SPEC.md sección 13) — vacío = esa fuente se saltea con gracia.
+fuentes-ofertas:
+  getonboard-api-key: ${GETONBOARD_API_KEY:}
+  torre-api-key: ${TORRE_API_KEY:}
+  adzuna-app-id: ${ADZUNA_APP_ID:}
+  adzuna-app-key: ${ADZUNA_APP_KEY:}
+  jooble-api-key: ${JOOBLE_API_KEY:}
+  jsearch-rapidapi-key: ${JSEARCH_RAPIDAPI_KEY:}
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
