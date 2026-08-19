@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 
 export default function PaginaLogin() {
@@ -77,6 +78,13 @@ export default function PaginaLogin() {
         >
           {cargando ? "Ingresando..." : "Ingresar"}
         </button>
+
+        <p className="text-center text-sm text-neutral-600">
+          ¿Todavía no tenés cuenta?{" "}
+          <Link href="/registro" className="font-medium text-neutral-900 hover:underline">
+            Crear cuenta
+          </Link>
+        </p>
       </form>
     </main>
   );

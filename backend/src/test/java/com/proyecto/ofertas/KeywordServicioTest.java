@@ -35,6 +35,8 @@ class KeywordServicioTest {
     @InjectMocks
     private KeywordServicio servicio;
 
+    private static final UUID USUARIO_ID = UUID.randomUUID();
+
     private static KeywordBusqueda keyword(String texto) {
         KeywordBusqueda k = new KeywordBusqueda();
         k.setId(UUID.randomUUID());
@@ -52,11 +54,11 @@ class KeywordServicioTest {
     @Test
     void desactivar_conTresBusquedasSinNingunResultadoRelevante_laDesactiva() {
         KeywordBusqueda k = keyword("cobol legacy");
-        when(keywordRepositorio.findAllByActivaTrue()).thenReturn(List.of(k));
+        when(keywordRepositorio.findAllByUsuarioIdAndActivaTrue(USUARIO_ID)).thenReturn(List.of(k));
         when(rendimientoRepositorio.findAllByKeywordId(k.getId()))
                 .thenReturn(List.of(rendimiento(0), rendimiento(0), rendimiento(0)));
 
-        servicio.desactivarKeywordsDeBajoRendimiento();
+        servicio.desactivarKeywordsDeBajoRendimiento(USUARIO_ID);
 
         assertThat(k.isActiva()).isFalse();
         verify(keywordRepositorio).save(k);
@@ -65,11 +67,11 @@ class KeywordServicioTest {
     @Test
     void desactivar_conAlgunResultadoRelevante_laDejaActiva() {
         KeywordBusqueda k = keyword("backend engineer");
-        when(keywordRepositorio.findAllByActivaTrue()).thenReturn(List.of(k));
+        when(keywordRepositorio.findAllByUsuarioIdAndActivaTrue(USUARIO_ID)).thenReturn(List.of(k));
         when(rendimientoRepositorio.findAllByKeywordId(k.getId()))
                 .thenReturn(List.of(rendimiento(0), rendimiento(2), rendimiento(0)));
 
-        servicio.desactivarKeywordsDeBajoRendimiento();
+        servicio.desactivarKeywordsDeBajoRendimiento(USUARIO_ID);
 
         assertThat(k.isActiva()).isTrue();
         verify(keywordRepositorio, never()).save(any());
@@ -78,32 +80,32 @@ class KeywordServicioTest {
     @Test
     void desactivar_conMenosDeTresBusquedas_todaviaNoLaEvalua() {
         KeywordBusqueda k = keyword("keyword nueva");
-        when(keywordRepositorio.findAllByActivaTrue()).thenReturn(List.of(k));
+        when(keywordRepositorio.findAllByUsuarioIdAndActivaTrue(USUARIO_ID)).thenReturn(List.of(k));
         when(rendimientoRepositorio.findAllByKeywordId(k.getId())).thenReturn(List.of(rendimiento(0)));
 
-        servicio.desactivarKeywordsDeBajoRendimiento();
+        servicio.desactivarKeywordsDeBajoRendimiento(USUARIO_ID);
 
         assertThat(k.isActiva()).isTrue();
     }
 
     @Test
     void evaluarPeriodicamente_soloCorreCadaVeinteBusquedas() {
-        when(rendimientoRepositorio.count()).thenReturn(19L);
+        when(rendimientoRepositorio.countByKeyword_UsuarioId(USUARIO_ID)).thenReturn(19L);
 
-        servicio.evaluarPeriodicamenteSiCorresponde();
+        servicio.evaluarPeriodicamenteSiCorresponde(USUARIO_ID);
 
-        verify(keywordRepositorio, never()).findAllByActivaTrue();
+        verify(keywordRepositorio, never()).findAllByUsuarioIdAndActivaTrue(any());
     }
 
     @Test
     void obtenerKeywordsQueRindieronBien_devuelveSoloLasQueTuvieronAlgunRelevante() {
         KeywordBusqueda buena = keyword("java backend");
         KeywordBusqueda mala = keyword("cobol legacy");
-        when(keywordRepositorio.findAllByActivaTrue()).thenReturn(List.of(buena, mala));
+        when(keywordRepositorio.findAllByUsuarioIdAndActivaTrue(USUARIO_ID)).thenReturn(List.of(buena, mala));
         when(rendimientoRepositorio.findAllByKeywordId(buena.getId())).thenReturn(List.of(rendimiento(3)));
         when(rendimientoRepositorio.findAllByKeywordId(mala.getId())).thenReturn(List.of(rendimiento(0)));
 
-        var resultado = servicio.obtenerKeywordsQueRindieronBien();
+        var resultado = servicio.obtenerKeywordsQueRindieronBien(USUARIO_ID);
 
         assertThat(resultado).containsExactly("java backend");
     }

@@ -3,6 +3,7 @@ package com.proyecto.auditor;
 import com.proyecto.auditor.dto.AuditoriaRespuesta;
 import com.proyecto.auditor.dto.AuditoriaSolicitud;
 import com.proyecto.auditor.dto.EvaluacionClaude;
+import com.proyecto.auth.ContextoUsuarioActual;
 import com.proyecto.claude.AnthropicCliente;
 import com.proyecto.onboarding.PerfilMarcaPersonalServicio;
 import com.proyecto.onboarding.ResumenPerfilTexto;
@@ -51,13 +52,16 @@ public class AuditorServicio {
     private final AuditoriaPerfilRepository repositorio;
     private final PerfilMarcaPersonalServicio perfilServicio;
     private final AnthropicCliente anthropicCliente;
+    private final ContextoUsuarioActual contextoUsuarioActual;
 
     public AuditorServicio(AuditoriaPerfilRepository repositorio,
                             PerfilMarcaPersonalServicio perfilServicio,
-                            AnthropicCliente anthropicCliente) {
+                            AnthropicCliente anthropicCliente,
+                            ContextoUsuarioActual contextoUsuarioActual) {
         this.repositorio = repositorio;
         this.perfilServicio = perfilServicio;
         this.anthropicCliente = anthropicCliente;
+        this.contextoUsuarioActual = contextoUsuarioActual;
     }
 
     public AuditoriaRespuesta auditar(AuditoriaSolicitud solicitud) {
@@ -76,6 +80,7 @@ public class AuditorServicio {
         EvaluacionClaude evaluacion = anthropicCliente.generarJson(promptSistema, promptUsuario, EvaluacionClaude.class);
 
         AuditoriaPerfil auditoria = new AuditoriaPerfil();
+        auditoria.setUsuarioId(contextoUsuarioActual.usuarioId());
         auditoria.setPlataforma(solicitud.plataforma());
         auditoria.setCampo(solicitud.campo());
         auditoria.setContenidoActual(solicitud.contenidoActual());
@@ -87,13 +92,14 @@ public class AuditorServicio {
     }
 
     public List<AuditoriaRespuesta> obtenerHistorial() {
-        return repositorio.findAllByOrderByFechaAuditoriaDesc().stream()
+        return repositorio.findAllByUsuarioIdOrderByFechaAuditoriaDesc(contextoUsuarioActual.usuarioId()).stream()
                 .map(AuditoriaRespuesta::desdeEntidad)
                 .toList();
     }
 
     public List<AuditoriaRespuesta> obtenerHistorialDeCampo(String plataforma, String campo) {
-        return repositorio.findAllByPlataformaAndCampoOrderByFechaAuditoriaDesc(plataforma, campo).stream()
+        return repositorio.findAllByUsuarioIdAndPlataformaAndCampoOrderByFechaAuditoriaDesc(
+                        contextoUsuarioActual.usuarioId(), plataforma, campo).stream()
                 .map(AuditoriaRespuesta::desdeEntidad)
                 .toList();
     }

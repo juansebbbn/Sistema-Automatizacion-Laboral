@@ -39,9 +39,9 @@ app:
     # uso personal de bajo tráfico, no un descuido del esquema típico de refresh token corto.
     expiracion-minutos: 10080
   admin:
-    # Credenciales usadas SOLO para crear la fila única de "usuarios" la primera vez que arranca
-    # la app con la tabla vacía (ver com.proyecto.auth.BootstrapUsuarioAdmin). No se vuelven a leer
-    # después de creado el usuario.
+    # Credenciales usadas SOLO para crear un usuario admin la primera vez que arranca la app con
+    # la tabla "usuarios" vacía (ver com.proyecto.auth.BootstrapUsuarioAdmin) — conveniencia de
+    # arranque, no el único punto de alta: cualquiera puede registrarse por POST /api/auth/registro.
     email: ${ADMIN_EMAIL:admin@ejemplo.com}
     password-inicial: ${ADMIN_PASSWORD_INICIAL:cambiame}
   cors:

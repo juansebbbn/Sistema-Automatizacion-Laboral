@@ -19,6 +19,11 @@ import org.hibernate.type.SqlTypes;
  * carpeta lógica (filtro de primer nivel); "pilarContenido" el filtro de segundo nivel dentro
  * de esa carpeta. "origen" distingue lo curado a mano de lo que el propio usuario aprobó
  * (feedback loop, sección 8.1 punto 4).
+ *
+ * "usuarioId" es NULLABLE a propósito (CAMBIOS.md, 19/08/2026 — multi-usuario): NULL identifica
+ * la biblioteca semilla compartida entre todos los usuarios (origen 'curado_manual'); un id real
+ * identifica un ejemplo personal aprobado por ese usuario puntual (origen 'aprobado_por_usuario'),
+ * que nunca se mezcla con la biblioteca de otro usuario.
  */
 @Entity
 @Table(name = "ejemplos_contenido")
@@ -30,6 +35,9 @@ public class EjemploContenido {
     @Id
     @GeneratedValue
     private UUID id;
+
+    @Column(name = "usuario_id")
+    private UUID usuarioId;
 
     @Column(nullable = false)
     private String formato;

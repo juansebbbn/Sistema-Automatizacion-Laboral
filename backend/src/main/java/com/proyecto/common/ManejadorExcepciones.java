@@ -1,5 +1,6 @@
 package com.proyecto.common;
 
+import com.proyecto.auth.EmailYaRegistradoExcepcion;
 import com.proyecto.claude.ClaudeNoConfiguradoExcepcion;
 import com.proyecto.claude.RespuestaClaudeInvalidaExcepcion;
 import com.proyecto.contenido.PosteoNoEncontradoExcepcion;
@@ -57,6 +58,11 @@ public class ManejadorExcepciones {
     @ExceptionHandler(CandidaturaNoEncontradaExcepcion.class)
     public ResponseEntity<Map<String, String>> manejarCandidaturaNoEncontrada(CandidaturaNoEncontradaExcepcion excepcion) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", excepcion.getMessage()));
+    }
+
+    @ExceptionHandler(EmailYaRegistradoExcepcion.class)
+    public ResponseEntity<Map<String, String>> manejarEmailYaRegistrado(EmailYaRegistradoExcepcion excepcion) {
+        return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of("error", excepcion.getMessage()));
     }
 
     @ExceptionHandler(ClaudeNoConfiguradoExcepcion.class)

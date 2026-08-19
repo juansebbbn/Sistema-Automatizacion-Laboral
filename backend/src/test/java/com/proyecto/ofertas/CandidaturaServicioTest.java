@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
+import com.proyecto.auth.ContextoUsuarioActual;
 import com.proyecto.networking.ContactoNetworkingRepository;
 import com.proyecto.ofertas.dto.ActualizarCandidaturaSolicitud;
 import com.proyecto.ofertas.dto.EventoCandidaturaSolicitud;
@@ -28,8 +29,13 @@ class CandidaturaServicioTest {
     @Mock
     private ContactoNetworkingRepository contactoRepositorio;
 
+    @Mock
+    private ContextoUsuarioActual contextoUsuarioActual;
+
     @InjectMocks
     private CandidaturaServicio servicio;
+
+    private static final UUID USUARIO_ID = UUID.randomUUID();
 
     @Test
     void actualizar_conCamposNulos_dejaElRestoSinTocar() {
@@ -39,7 +45,8 @@ class CandidaturaServicioTest {
         candidatura.setPuesto("Backend Engineer");
         candidatura.setNotas("nota original");
 
-        when(candidaturaRepositorio.findById(id)).thenReturn(Optional.of(candidatura));
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
+        when(candidaturaRepositorio.findByIdAndUsuarioId(id, USUARIO_ID)).thenReturn(Optional.of(candidatura));
         when(candidaturaRepositorio.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         var respuesta = servicio.actualizar(id, new ActualizarCandidaturaSolicitud(
@@ -52,7 +59,8 @@ class CandidaturaServicioTest {
     @Test
     void agregarEvento_conCandidaturaInexistente_lanzaExcepcion() {
         UUID id = UUID.randomUUID();
-        when(candidaturaRepositorio.findById(id)).thenReturn(Optional.empty());
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
+        when(candidaturaRepositorio.findByIdAndUsuarioId(id, USUARIO_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> servicio.agregarEvento(id, new EventoCandidaturaSolicitud("nota_manual", null, "test")))
                 .isInstanceOf(CandidaturaNoEncontradaExcepcion.class);

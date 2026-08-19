@@ -1,5 +1,6 @@
 package com.proyecto.ofertas;
 
+import com.proyecto.auth.ContextoUsuarioActual;
 import com.proyecto.networking.ContactoNetworkingRepository;
 import com.proyecto.ofertas.dto.ActualizarCandidaturaSolicitud;
 import com.proyecto.ofertas.dto.CandidaturaRespuesta;
@@ -22,17 +23,21 @@ public class CandidaturaServicio {
     private final CandidaturaRepository candidaturaRepositorio;
     private final CandidaturaEventoRepository eventoRepositorio;
     private final ContactoNetworkingRepository contactoRepositorio;
+    private final ContextoUsuarioActual contextoUsuarioActual;
 
     public CandidaturaServicio(CandidaturaRepository candidaturaRepositorio,
                                 CandidaturaEventoRepository eventoRepositorio,
-                                ContactoNetworkingRepository contactoRepositorio) {
+                                ContactoNetworkingRepository contactoRepositorio,
+                                ContextoUsuarioActual contextoUsuarioActual) {
         this.candidaturaRepositorio = candidaturaRepositorio;
         this.eventoRepositorio = eventoRepositorio;
         this.contactoRepositorio = contactoRepositorio;
+        this.contextoUsuarioActual = contextoUsuarioActual;
     }
 
     public CandidaturaRespuesta crear(CrearCandidaturaSolicitud solicitud) {
         Candidatura candidatura = new Candidatura();
+        candidatura.setUsuarioId(contextoUsuarioActual.usuarioId());
         candidatura.setEmpresa(solicitud.empresa());
         candidatura.setPuesto(solicitud.puesto());
         candidatura.setPlataformaOrigen(solicitud.plataformaOrigen());
@@ -51,7 +56,7 @@ public class CandidaturaServicio {
     }
 
     public List<CandidaturaRespuesta> listar() {
-        return candidaturaRepositorio.findAllByOrderByFechaUltimaActualizacionDesc().stream()
+        return candidaturaRepositorio.findAllByUsuarioIdOrderByFechaUltimaActualizacionDesc(contextoUsuarioActual.usuarioId()).stream()
                 .map(CandidaturaRespuesta::desdeEntidad)
                 .toList();
     }
@@ -72,13 +77,18 @@ public class CandidaturaServicio {
         if (solicitud.cvVersion() != null) candidatura.setCvVersion(solicitud.cvVersion());
         if (solicitud.notas() != null) candidatura.setNotas(solicitud.notas());
         if (solicitud.contactoId() != null) {
-            candidatura.setContacto(contactoRepositorio.findById(solicitud.contactoId()).orElse(null));
+            // findByIdAndUsuarioId, no findById: no se puede vincular una candidatura a un
+            // contacto de otro usuario (IDOR) — si no es del usuario actual, queda sin vincular.
+            candidatura.setContacto(contactoRepositorio
+                    .findByIdAndUsuarioId(solicitud.contactoId(), contextoUsuarioActual.usuarioId())
+                    .orElse(null));
         }
 
         return CandidaturaRespuesta.desdeEntidad(candidaturaRepositorio.save(candidatura));
     }
 
     public List<EventoCandidaturaRespuesta> obtenerEventos(UUID candidaturaId) {
+        obtenerEntidadOLanzar(candidaturaId); // valida que la candidatura sea del usuario actual antes de listar
         return eventoRepositorio.findAllByCandidaturaIdOrderByFechaDesc(candidaturaId).stream()
                 .map(EventoCandidaturaRespuesta::desdeEntidad)
                 .toList();
@@ -100,7 +110,7 @@ public class CandidaturaServicio {
     }
 
     private Candidatura obtenerEntidadOLanzar(UUID id) {
-        return candidaturaRepositorio.findById(id)
+        return candidaturaRepositorio.findByIdAndUsuarioId(id, contextoUsuarioActual.usuarioId())
                 .orElseThrow(() -> new CandidaturaNoEncontradaExcepcion("No existe una candidatura con id " + id));
     }
 }

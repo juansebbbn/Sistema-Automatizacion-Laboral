@@ -24,6 +24,9 @@ public class AuditoriaPerfil {
     @GeneratedValue
     private UUID id;
 
+    @Column(name = "usuario_id", nullable = false)
+    private UUID usuarioId;
+
     @Column(nullable = false)
     private String plataforma;
 

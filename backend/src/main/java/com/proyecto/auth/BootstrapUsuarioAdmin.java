@@ -8,9 +8,10 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 /**
- * Crea la única fila de "usuarios" a partir de ADMIN_EMAIL / ADMIN_PASSWORD_INICIAL (application.yml)
- * si la tabla está vacía. No hay pantalla de registro porque la app es de un solo usuario
- * (SPEC.md sección 3) — este es el único punto de entrada de credenciales iniciales.
+ * Crea un usuario admin a partir de ADMIN_EMAIL / ADMIN_PASSWORD_INICIAL (application.yml) si la
+ * tabla "usuarios" está vacía. Desde que la app es multi-usuario (CAMBIOS.md, 19/08/2026) esto ya
+ * no es el único punto de alta — es solo una conveniencia para no arrancar un entorno nuevo (dev
+ * o el primer deploy) sin ninguna cuenta y tener que pasar por el registro público a mano.
  */
 @Component
 public class BootstrapUsuarioAdmin implements CommandLineRunner {

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 
 import com.proyecto.auditor.dto.AuditoriaSolicitud;
 import com.proyecto.auditor.dto.EvaluacionClaude;
+import com.proyecto.auth.ContextoUsuarioActual;
 import com.proyecto.claude.AnthropicCliente;
 import com.proyecto.onboarding.PerfilInexistenteExcepcion;
 import com.proyecto.onboarding.PerfilMarcaPersonalServicio;
@@ -33,6 +34,9 @@ class AuditorServicioTest {
 
     @Mock
     private AnthropicCliente anthropicCliente;
+
+    @Mock
+    private ContextoUsuarioActual contextoUsuarioActual;
 
     @InjectMocks
     private AuditorServicio servicio;

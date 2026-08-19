@@ -4,10 +4,10 @@ Este archivo se carga automáticamente al inicio de cualquier sesión de Claude 
 
 ## Orden de lectura obligatorio al empezar cualquier sesión
 
-1. **`CAMBIOS.md`** (raíz del repo) — backlog de pedidos del usuario. Si hay ítems en "Pendientes", se implementan primero, sin importar en qué etapa del roadmap esté el proyecto (ver `SPEC.md` sección 0.8).
-2. **`PROGRESO.md`** (raíz del repo) — bitácora técnica. Leer la última entrada para saber qué se hizo en la sesión anterior y qué quedó como "Pendiente / próximos pasos".
-3. **`SPEC.md`** (raíz del repo) — especificación técnica de implementación. Es la referencia de qué construir y cómo.
-4. **`RESEARCH.md`** (raíz del repo) — el "por qué" detrás de cada decisión de producto. Consultar cuando una decisión de `SPEC.md` no se entienda por sí sola.
+1. **`CAMBIOS.md`** (raíz del repo) — backlog de pedidos del usuario. Si hay ítems en "Pendientes", se implementan primero, sin importar en qué etapa del roadmap esté el proyecto (ver `documentacion/SPEC.md` sección 0.8).
+2. **`documentacion/PROGRESO.md`** — bitácora técnica. Leer la última entrada para saber qué se hizo en la sesión anterior y qué quedó como "Pendiente / próximos pasos".
+3. **`documentacion/SPEC.md`** — especificación técnica de implementación. Es la referencia de qué construir y cómo.
+4. **`documentacion/RESEARCH.md`** — el "por qué" detrás de cada decisión de producto. Consultar cuando una decisión de `SPEC.md` no se entienda por sí sola.
 
 ## Reglas no negociables (repetidas de `SPEC.md` sección 0, para visibilidad inmediata)
 
@@ -22,17 +22,17 @@ Este archivo se carga automáticamente al inicio de cualquier sesión de Claude 
 
 ```
 /
-├── CLAUDE.md       # este archivo
-├── PROGRESO.md      # bitácora técnica — actualizar cada sesión
-├── CAMBIOS.md        # backlog de pedidos del usuario — leer PRIMERO
-├── SPEC.md
-├── RESEARCH.md
-├── DUDAS.md
-├── DEPLOY.md          # cómo levantar el proyecto en local y en producción
-├── backend/           # Spring Boot (Java 21 + Maven) — incluye Dockerfile
-└── frontend/          # Next.js (TypeScript) + Tailwind
+├── CLAUDE.md              # este archivo
+├── CAMBIOS.md             # backlog de pedidos del usuario — leer PRIMERO
+├── documentacion/
+│   ├── PROGRESO.md        # bitácora técnica — actualizar cada sesión
+│   ├── SPEC.md
+│   ├── RESEARCH.md
+│   └── DEPLOY.md          # cómo levantar el proyecto en local y en producción
+├── backend/               # Spring Boot (Java 21 + Maven) — incluye Dockerfile
+└── frontend/              # Next.js (TypeScript) + Tailwind
 ```
 
-Nota: `SPEC.md`, `RESEARCH.md` y `DUDAS.md` vivían originalmente en una carpeta `documentacion/` (así se los referencia en las entradas viejas de `PROGRESO.md`) — el usuario los movió a la raíz del repo el 18/08/2026. Si algún texto viejo dice `documentacion/SPEC.md` o similar, el archivo real está en la raíz.
+Nota: en algún momento `SPEC.md`, `RESEARCH.md`, `PROGRESO.md` y `DEPLOY.md` vivieron en la raíz del repo (una entrada vieja de `PROGRESO.md`, del 18/08/2026, documenta ese movimiento) — el usuario los volvió a mover a `documentacion/` el 19/08/2026, así que esa es la ubicación real hoy. `DUDAS.md` ya no existe: sus ítems se incorporaron a `SPEC.md`/`RESEARCH.md` en la sesión inicial del proyecto. Si algún texto viejo dice `SPEC.md` a secas (sin `documentacion/`) o referencia `DUDAS.md`, ajustá mentalmente la ruta — el contenido sigue siendo válido, la ubicación no.
 
-Antes de escribir código nuevo, revisar si la funcionalidad ya está definida en `SPEC.md`. Si hace falta una decisión técnica no cubierta ahí, tomarla, implementarla y documentarla en `PROGRESO.md`.
+Antes de escribir código nuevo, revisar si la funcionalidad ya está definida en `documentacion/SPEC.md`. Si hace falta una decisión técnica no cubierta ahí, tomarla, implementarla y documentarla en `documentacion/PROGRESO.md`.

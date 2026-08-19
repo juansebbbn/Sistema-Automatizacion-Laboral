@@ -2,19 +2,23 @@ package com.proyecto.auth;
 
 import com.proyecto.auth.dto.LoginRequest;
 import com.proyecto.auth.dto.LoginResponse;
+import com.proyecto.auth.dto.RegistroRequest;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Único endpoint de autenticación de la app (usuario único, sin registro público — SPEC.md sección 3).
+ * Autenticación de la app (CAMBIOS.md, pedido 19/08/2026: la app pasó a ser multi-usuario —
+ * cualquiera puede registrarse, sin invitación ni aprobación manual, ya que no hay datos
+ * compartidos entre usuarios que proteger de un alta abierta).
  */
 @RestController
 @RequestMapping("/api/auth")
@@ -23,10 +27,15 @@ public class AuthControlador {
 
     private final AuthenticationManager authenticationManager;
     private final JwtServicio jwtServicio;
+    private final UsuarioRepository usuarioRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public AuthControlador(AuthenticationManager authenticationManager, JwtServicio jwtServicio) {
+    public AuthControlador(AuthenticationManager authenticationManager, JwtServicio jwtServicio,
+                            UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
         this.authenticationManager = authenticationManager;
         this.jwtServicio = jwtServicio;
+        this.usuarioRepository = usuarioRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @PostMapping("/login")
@@ -39,6 +48,20 @@ public class AuthControlador {
         }
 
         String token = jwtServicio.generarToken(request.email());
+        return ResponseEntity.ok(new LoginResponse(token));
+    }
+
+    /** Registra un usuario nuevo y devuelve un JWT (auto-login), igual que /login, para no obligar a un segundo paso. */
+    @PostMapping("/registro")
+    public ResponseEntity<LoginResponse> registro(@Valid @RequestBody RegistroRequest request) {
+        if (usuarioRepository.findByEmail(request.email()).isPresent()) {
+            throw new EmailYaRegistradoExcepcion("Ya existe una cuenta con el email " + request.email() + ".");
+        }
+
+        Usuario usuario = new Usuario(request.email(), passwordEncoder.encode(request.password()));
+        usuarioRepository.save(usuario);
+
+        String token = jwtServicio.generarToken(usuario.getEmail());
         return ResponseEntity.ok(new LoginResponse(token));
     }
 }

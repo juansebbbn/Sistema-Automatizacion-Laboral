@@ -7,7 +7,9 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface ContactoNetworkingRepository extends JpaRepository<ContactoNetworking, UUID> {
 
-    Optional<ContactoNetworking> findByUrlLinkedin(String urlLinkedin);
+    Optional<ContactoNetworking> findByUsuarioIdAndUrlLinkedin(UUID usuarioId, String urlLinkedin);
 
-    List<ContactoNetworking> findAllByOrderByScoreAlineacionDescNombreAsc();
+    List<ContactoNetworking> findAllByUsuarioIdOrderByScoreAlineacionDescNombreAsc(UUID usuarioId);
+
+    Optional<ContactoNetworking> findByIdAndUsuarioId(UUID id, UUID usuarioId);
 }

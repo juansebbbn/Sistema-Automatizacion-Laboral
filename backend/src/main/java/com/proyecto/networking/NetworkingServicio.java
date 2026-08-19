@@ -1,5 +1,6 @@
 package com.proyecto.networking;
 
+import com.proyecto.auth.ContextoUsuarioActual;
 import com.proyecto.claude.AnthropicCliente;
 import com.proyecto.networking.ImportadorConnectionsCsv.ContactoCsv;
 import com.proyecto.networking.dto.ActualizarContactoSolicitud;
@@ -66,21 +67,25 @@ public class NetworkingServicio {
     private final InteraccionNetworkingRepository interaccionRepositorio;
     private final PerfilMarcaPersonalServicio perfilServicio;
     private final AnthropicCliente anthropicCliente;
+    private final ContextoUsuarioActual contextoUsuarioActual;
 
     public NetworkingServicio(ContactoNetworkingRepository contactoRepositorio,
                                InteraccionNetworkingRepository interaccionRepositorio,
                                PerfilMarcaPersonalServicio perfilServicio,
-                               AnthropicCliente anthropicCliente) {
+                               AnthropicCliente anthropicCliente,
+                               ContextoUsuarioActual contextoUsuarioActual) {
         this.contactoRepositorio = contactoRepositorio;
         this.interaccionRepositorio = interaccionRepositorio;
         this.perfilServicio = perfilServicio;
         this.anthropicCliente = anthropicCliente;
+        this.contextoUsuarioActual = contextoUsuarioActual;
     }
 
     public ResumenImportacion importarCsv(InputStream archivo) {
         List<ContactoCsv> filas = ImportadorConnectionsCsv.parsear(archivo);
         Optional<PerfilMarcaPersonalRespuesta> perfil = perfilServicio.obtenerSiExiste();
         LocalDate hoy = LocalDate.now();
+        UUID usuarioId = contextoUsuarioActual.usuarioId();
 
         int nuevos = 0;
         int actualizados = 0;
@@ -88,13 +93,13 @@ public class NetworkingServicio {
         for (ContactoCsv fila : filas) {
             Optional<ContactoNetworking> existente = fila.url().isBlank()
                     ? Optional.empty()
-                    : contactoRepositorio.findByUrlLinkedin(fila.url());
+                    : contactoRepositorio.findByUsuarioIdAndUrlLinkedin(usuarioId, fila.url());
 
             if (existente.isPresent()) {
                 actualizarDesdeCsv(existente.get(), fila, perfil, hoy);
                 actualizados++;
             } else {
-                crearDesdeCsv(fila, perfil, hoy);
+                crearDesdeCsv(fila, perfil, hoy, usuarioId);
                 nuevos++;
             }
         }
@@ -103,7 +108,7 @@ public class NetworkingServicio {
     }
 
     public List<ContactoRespuesta> listar() {
-        return contactoRepositorio.findAllByOrderByScoreAlineacionDescNombreAsc().stream()
+        return contactoRepositorio.findAllByUsuarioIdOrderByScoreAlineacionDescNombreAsc(contextoUsuarioActual.usuarioId()).stream()
                 .map(ContactoRespuesta::desdeEntidad)
                 .toList();
     }
@@ -113,6 +118,7 @@ public class NetworkingServicio {
     }
 
     public List<InteraccionRespuesta> obtenerInteracciones(UUID contactoId) {
+        obtenerEntidadOLanzar(contactoId); // valida que el contacto sea del usuario actual antes de listar
         return interaccionRepositorio.findAllByContactoIdOrderByFechaDesc(contactoId).stream()
                 .map(InteraccionRespuesta::desdeEntidad)
                 .toList();
@@ -178,8 +184,10 @@ public class NetworkingServicio {
         return anthropicCliente.generarJson(promptSistema, promptUsuario, TextoGeneradoRespuesta.class);
     }
 
-    private void crearDesdeCsv(ContactoCsv fila, Optional<PerfilMarcaPersonalRespuesta> perfil, LocalDate hoy) {
+    private void crearDesdeCsv(ContactoCsv fila, Optional<PerfilMarcaPersonalRespuesta> perfil, LocalDate hoy,
+                                UUID usuarioId) {
         ContactoNetworking contacto = new ContactoNetworking();
+        contacto.setUsuarioId(usuarioId);
         contacto.setNombre(fila.nombre());
         contacto.setApellido(vacioANull(fila.apellido()));
         contacto.setEmpresaActual(vacioANull(fila.empresa()));
@@ -224,7 +232,7 @@ public class NetworkingServicio {
     }
 
     private ContactoNetworking obtenerEntidadOLanzar(UUID id) {
-        return contactoRepositorio.findById(id)
+        return contactoRepositorio.findByIdAndUsuarioId(id, contextoUsuarioActual.usuarioId())
                 .orElseThrow(() -> new ContactoNoEncontradoExcepcion("No existe un contacto con id " + id));
     }
 

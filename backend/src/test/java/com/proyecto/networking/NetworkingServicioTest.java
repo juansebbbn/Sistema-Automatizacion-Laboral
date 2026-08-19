@@ -2,10 +2,10 @@ package com.proyecto.networking;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.proyecto.auth.ContextoUsuarioActual;
 import com.proyecto.claude.AnthropicCliente;
 import com.proyecto.networking.dto.ActualizarContactoSolicitud;
 import com.proyecto.networking.dto.InteraccionSolicitud;
@@ -44,8 +44,13 @@ class NetworkingServicioTest {
     @Mock
     private AnthropicCliente anthropicCliente;
 
+    @Mock
+    private ContextoUsuarioActual contextoUsuarioActual;
+
     @InjectMocks
     private NetworkingServicio servicio;
+
+    private static final UUID USUARIO_ID = UUID.randomUUID();
 
     private static PerfilMarcaPersonalRespuesta perfilDePrueba() {
         return new PerfilMarcaPersonalRespuesta(
@@ -65,8 +70,9 @@ class NetworkingServicioTest {
 
     @Test
     void importarCsv_conContactoNuevo_loCreaYCalculaElScore() {
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
         when(perfilServicio.obtenerSiExiste()).thenReturn(Optional.of(perfilDePrueba()));
-        when(contactoRepositorio.findByUrlLinkedin("https://linkedin.com/in/ada")).thenReturn(Optional.empty());
+        when(contactoRepositorio.findByUsuarioIdAndUrlLinkedin(USUARIO_ID, "https://linkedin.com/in/ada")).thenReturn(Optional.empty());
         when(contactoRepositorio.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         var resumen = servicio.importarCsv(csvConUnaFila("https://linkedin.com/in/ada"));
@@ -90,8 +96,9 @@ class NetworkingServicioTest {
         existente.setNivelPrioridad("alta");
         existente.setPrimeraConexion(LocalDate.of(2020, 1, 1));
 
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
         when(perfilServicio.obtenerSiExiste()).thenReturn(Optional.of(perfilDePrueba()));
-        when(contactoRepositorio.findByUrlLinkedin("https://linkedin.com/in/ada")).thenReturn(Optional.of(existente));
+        when(contactoRepositorio.findByUsuarioIdAndUrlLinkedin(USUARIO_ID, "https://linkedin.com/in/ada")).thenReturn(Optional.of(existente));
         when(contactoRepositorio.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(interaccionRepositorio.findAllByContactoIdOrderByFechaDesc(any())).thenReturn(List.of());
 
@@ -111,7 +118,8 @@ class NetworkingServicioTest {
         contacto.setNotas("nota original");
         contacto.setEstadoRelacion("nueva");
 
-        when(contactoRepositorio.findById(id)).thenReturn(Optional.of(contacto));
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
+        when(contactoRepositorio.findByIdAndUsuarioId(id, USUARIO_ID)).thenReturn(Optional.of(contacto));
         when(contactoRepositorio.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(perfilServicio.obtenerSiExiste()).thenReturn(Optional.empty());
 
@@ -131,7 +139,8 @@ class NetworkingServicioTest {
         contacto.setNombre("Linus");
         contacto.setEmpresaActual("Mercado Libre");
 
-        when(contactoRepositorio.findById(id)).thenReturn(Optional.of(contacto));
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
+        when(contactoRepositorio.findByIdAndUsuarioId(id, USUARIO_ID)).thenReturn(Optional.of(contacto));
         when(contactoRepositorio.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(interaccionRepositorio.save(any())).thenAnswer(inv -> inv.getArgument(0));
         when(perfilServicio.obtenerSiExiste()).thenReturn(Optional.of(perfilDePrueba()));

@@ -10,6 +10,9 @@ export interface RespuestaLogin {
   token: string;
 }
 
+// CAMBIOS.md (19/08/2026): registro público, mismo payload que el login.
+export type SolicitudRegistro = SolicitudLogin;
+
 // Refleja PerfilMarcaPersonalRespuesta del backend (documentacion/SPEC.md sección 6.4).
 export interface PerfilMarcaPersonal {
   id: string;

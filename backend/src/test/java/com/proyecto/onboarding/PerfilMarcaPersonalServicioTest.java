@@ -5,10 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
+import com.proyecto.auth.ContextoUsuarioActual;
 import com.proyecto.onboarding.dto.Bloque1Request;
 import com.proyecto.onboarding.dto.Bloque2Request;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -25,12 +27,18 @@ class PerfilMarcaPersonalServicioTest {
     @Mock
     private PerfilMarcaPersonalRepository repositorio;
 
+    @Mock
+    private ContextoUsuarioActual contextoUsuarioActual;
+
     @InjectMocks
     private PerfilMarcaPersonalServicio servicio;
 
+    private static final UUID USUARIO_ID = UUID.randomUUID();
+
     @Test
     void guardarBloque1_sinPerfilPrevio_creaUnoNuevoConProgresoEnUno() {
-        when(repositorio.findFirstByOrderByCreadoEnAsc()).thenReturn(Optional.empty());
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
+        when(repositorio.findByUsuarioId(USUARIO_ID)).thenReturn(Optional.empty());
         when(repositorio.save(any())).thenAnswer(invocacion -> invocacion.getArgument(0));
 
         var respuesta = servicio.guardarBloque1(
@@ -47,7 +55,8 @@ class PerfilMarcaPersonalServicioTest {
         perfilExistente.setObjetivoPrincipal("Buscar empleo activamente");
         perfilExistente.setBloquesCompletados(5);
 
-        when(repositorio.findFirstByOrderByCreadoEnAsc()).thenReturn(Optional.of(perfilExistente));
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
+        when(repositorio.findByUsuarioId(USUARIO_ID)).thenReturn(Optional.of(perfilExistente));
         when(repositorio.save(any())).thenAnswer(invocacion -> invocacion.getArgument(0));
 
         var respuesta = servicio.guardarBloque2(
@@ -61,7 +70,8 @@ class PerfilMarcaPersonalServicioTest {
 
     @Test
     void guardarBloque2_sinHaberCompletadoElBloque1_lanzaExcepcion() {
-        when(repositorio.findFirstByOrderByCreadoEnAsc()).thenReturn(Optional.empty());
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
+        when(repositorio.findByUsuarioId(USUARIO_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> servicio.guardarBloque2(
                 new Bloque2Request(null, null, null, null, null)))
@@ -71,7 +81,8 @@ class PerfilMarcaPersonalServicioTest {
 
     @Test
     void obtener_sinPerfilCreado_lanzaPerfilInexistente() {
-        when(repositorio.findFirstByOrderByCreadoEnAsc()).thenReturn(Optional.empty());
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
+        when(repositorio.findByUsuarioId(USUARIO_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> servicio.obtener())
                 .isInstanceOf(PerfilInexistenteExcepcion.class);

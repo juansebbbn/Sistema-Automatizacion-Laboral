@@ -1,5 +1,6 @@
 package com.proyecto.contenido;
 
+import com.proyecto.auth.ContextoUsuarioActual;
 import com.proyecto.claude.AnthropicCliente;
 import com.proyecto.contenido.dto.AutocriticaClaude;
 import com.proyecto.contenido.dto.BorradorClaude;
@@ -84,15 +85,18 @@ public class ContenidoServicio {
     private final PosteoGeneradoRepository posteoRepositorio;
     private final PerfilMarcaPersonalServicio perfilServicio;
     private final AnthropicCliente anthropicCliente;
+    private final ContextoUsuarioActual contextoUsuarioActual;
 
     public ContenidoServicio(EjemploContenidoRepository ejemploRepositorio,
                               PosteoGeneradoRepository posteoRepositorio,
                               PerfilMarcaPersonalServicio perfilServicio,
-                              AnthropicCliente anthropicCliente) {
+                              AnthropicCliente anthropicCliente,
+                              ContextoUsuarioActual contextoUsuarioActual) {
         this.ejemploRepositorio = ejemploRepositorio;
         this.posteoRepositorio = posteoRepositorio;
         this.perfilServicio = perfilServicio;
         this.anthropicCliente = anthropicCliente;
+        this.contextoUsuarioActual = contextoUsuarioActual;
     }
 
     public List<PosteoGeneradoRespuesta> generar(GenerarContenidoSolicitud solicitud) {
@@ -107,7 +111,7 @@ public class ContenidoServicio {
     }
 
     public List<PosteoGeneradoRespuesta> obtenerHistorial() {
-        return posteoRepositorio.findAllByOrderByCreadoEnDesc().stream()
+        return posteoRepositorio.findAllByUsuarioIdOrderByCreadoEnDesc(contextoUsuarioActual.usuarioId()).stream()
                 .map(PosteoGeneradoRespuesta::desdeEntidad)
                 .toList();
     }
@@ -120,7 +124,7 @@ public class ContenidoServicio {
      * de un pilar, así que sigue sirviendo como señal de matching futuro (SelectorEjemplos).
      */
     public PosteoGeneradoRespuesta actualizarEstado(UUID id, String nuevoEstado) {
-        PosteoGenerado posteo = posteoRepositorio.findById(id)
+        PosteoGenerado posteo = posteoRepositorio.findByIdAndUsuarioId(id, contextoUsuarioActual.usuarioId())
                 .orElseThrow(() -> new PosteoNoEncontradoExcepcion("No existe un posteo generado con id " + id));
 
         posteo.setEstado(nuevoEstado);
@@ -137,7 +141,8 @@ public class ContenidoServicio {
                                                          List<String> formatosSolicitados, String resumenPerfil) {
         CatalogoFormatos.FormatoInfo info = CatalogoFormatos.obtener(formato);
         List<EjemploContenido> ejemplosRelevantes = SelectorEjemplos.seleccionarRelevantes(
-                ejemploRepositorio.findByFormato(formato), tema, MAXIMO_EJEMPLOS_EN_PROMPT);
+                ejemploRepositorio.findByFormatoDisponiblesParaUsuario(formato, contextoUsuarioActual.usuarioId()),
+                tema, MAXIMO_EJEMPLOS_EN_PROMPT);
 
         BorradorClaude borrador = generarBorrador(tema, info, ejemplosRelevantes, resumenPerfil, null);
         AutocriticaClaude critica = evaluarBorrador(borrador, info, resumenPerfil);
@@ -148,6 +153,7 @@ public class ContenidoServicio {
         }
 
         PosteoGenerado entidad = new PosteoGenerado();
+        entidad.setUsuarioId(contextoUsuarioActual.usuarioId());
         entidad.setTema(tema);
         entidad.setFormatosSolicitados(formatosSolicitados);
         entidad.setFormato(formato);
@@ -201,6 +207,9 @@ public class ContenidoServicio {
 
     private void guardarComoEjemploAprobado(PosteoGenerado posteo) {
         EjemploContenido nuevoEjemplo = new EjemploContenido();
+        // usuarioId (no null) es lo que distingue este ejemplo personal de la biblioteca semilla
+        // compartida — nunca se mezcla con la de otro usuario (ver javadoc de EjemploContenido).
+        nuevoEjemplo.setUsuarioId(posteo.getUsuarioId());
         nuevoEjemplo.setFormato(posteo.getFormato());
         nuevoEjemplo.setPilarContenido(posteo.getTema());
         nuevoEjemplo.setContenido(posteo.getContenidoGenerado());

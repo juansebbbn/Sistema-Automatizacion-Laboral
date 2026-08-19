@@ -1,5 +1,6 @@
 package com.proyecto.onboarding;
 
+import com.proyecto.auth.ContextoUsuarioActual;
 import com.proyecto.onboarding.dto.Bloque1Request;
 import com.proyecto.onboarding.dto.Bloque2Request;
 import com.proyecto.onboarding.dto.Bloque3Request;
@@ -10,22 +11,29 @@ import java.util.Optional;
 import org.springframework.stereotype.Service;
 
 /**
- * La app es de un solo usuario, así que "perfil_marca_personal" tiene a lo sumo una fila
- * (documentacion/SPEC.md sección 6.4). El bloque 1 la crea (tiene el único campo NOT NULL,
- * objetivo_principal); los bloques 2-5 solo la editan — si todavía no existe, es que el usuario
- * saltó el bloque 1, y eso se rechaza en vez de crear una fila a medio completar.
+ * Cada usuario tiene a lo sumo una fila de "perfil_marca_personal" (documentacion/SPEC.md
+ * sección 6.4; CAMBIOS.md 19/08/2026 — multi-usuario). El bloque 1 la crea (tiene el único campo
+ * NOT NULL, objetivo_principal); los bloques 2-5 solo la editan — si todavía no existe, es que el
+ * usuario saltó el bloque 1, y eso se rechaza en vez de crear una fila a medio completar.
  *
  * bloques_completados guarda el bloque más alto ya guardado, no un contador que solo suma: así,
  * volver atrás a editar el bloque 2 después de haber completado los 5 no hace retroceder el
  * indicador de progreso (ver SPEC.md sección 6.3).
+ *
+ * Es el único punto donde otros módulos (auditor, contenido, networking, ofertas) obtienen el
+ * perfil — al resolver el usuario acá adentro (ContextoUsuarioActual), esos módulos quedan
+ * automáticamente scopeados por usuario sin tener que resolverlo cada uno por su cuenta.
  */
 @Service
 public class PerfilMarcaPersonalServicio {
 
     private final PerfilMarcaPersonalRepository repositorio;
+    private final ContextoUsuarioActual contextoUsuarioActual;
 
-    public PerfilMarcaPersonalServicio(PerfilMarcaPersonalRepository repositorio) {
+    public PerfilMarcaPersonalServicio(PerfilMarcaPersonalRepository repositorio,
+                                        ContextoUsuarioActual contextoUsuarioActual) {
         this.repositorio = repositorio;
+        this.contextoUsuarioActual = contextoUsuarioActual;
     }
 
     public PerfilMarcaPersonalRespuesta obtener() {
@@ -37,11 +45,17 @@ public class PerfilMarcaPersonalServicio {
      * CSV de networking igual sirve sin perfil, solo que no se puede calcular el score todavía).
      */
     public Optional<PerfilMarcaPersonalRespuesta> obtenerSiExiste() {
-        return repositorio.findFirstByOrderByCreadoEnAsc().map(PerfilMarcaPersonalRespuesta::desdeEntidad);
+        return repositorio.findByUsuarioId(contextoUsuarioActual.usuarioId())
+                .map(PerfilMarcaPersonalRespuesta::desdeEntidad);
     }
 
     public PerfilMarcaPersonalRespuesta guardarBloque1(Bloque1Request datos) {
-        PerfilMarcaPersonal perfil = repositorio.findFirstByOrderByCreadoEnAsc().orElseGet(PerfilMarcaPersonal::new);
+        PerfilMarcaPersonal perfil = repositorio.findByUsuarioId(contextoUsuarioActual.usuarioId())
+                .orElseGet(() -> {
+                    PerfilMarcaPersonal nuevo = new PerfilMarcaPersonal();
+                    nuevo.setUsuarioId(contextoUsuarioActual.usuarioId());
+                    return nuevo;
+                });
 
         perfil.setObjetivoPrincipal(datos.objetivoPrincipal());
         perfil.setRolBuscado(datos.rolBuscado());
@@ -104,13 +118,13 @@ public class PerfilMarcaPersonalServicio {
     }
 
     private PerfilMarcaPersonal obtenerEntidadOLanzar() {
-        return repositorio.findFirstByOrderByCreadoEnAsc()
+        return repositorio.findByUsuarioId(contextoUsuarioActual.usuarioId())
                 .orElseThrow(() -> new PerfilInexistenteExcepcion(
                         "Todavía no se completó el bloque 1 del onboarding."));
     }
 
     private PerfilMarcaPersonal obtenerEntidadParaEditar(int bloque) {
-        return repositorio.findFirstByOrderByCreadoEnAsc()
+        return repositorio.findByUsuarioId(contextoUsuarioActual.usuarioId())
                 .orElseThrow(() -> new IllegalStateException(
                         "Completá el bloque 1 antes que el bloque " + bloque + "."));
     }

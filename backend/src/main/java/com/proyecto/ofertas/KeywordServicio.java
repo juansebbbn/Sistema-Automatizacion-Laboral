@@ -1,12 +1,14 @@
 package com.proyecto.ofertas;
 
+import com.proyecto.auth.ContextoUsuarioActual;
 import com.proyecto.claude.AnthropicCliente;
 import com.proyecto.ofertas.dto.KeywordClaude;
 import com.proyecto.ofertas.dto.KeywordRespuesta;
 import com.proyecto.onboarding.PerfilMarcaPersonalServicio;
 import com.proyecto.onboarding.dto.PerfilMarcaPersonalRespuesta;
 import java.util.List;
-import java.util.Map;
+import java.util.UUID;
+
 import org.springframework.stereotype.Service;
 
 /**
@@ -14,6 +16,12 @@ import org.springframework.stereotype.Service;
  * nunca las escribe a mano. La desactivación de las que rinden mal se evalúa cada 20 búsquedas
  * registradas, sin scheduler propio: se dispara desde el propio flujo de búsqueda
  * (BuscadorOfertasServicio), que ya sabe cuándo se acaba de registrar rendimiento nuevo.
+ *
+ * CAMBIOS.md (19/08/2026, multi-usuario): tanto las keywords como el conteo de "cada 20
+ * búsquedas" son por usuario — dos usuarios activos a la vez no deben pisarse ni disparar la
+ * reevaluación del otro. Por eso evaluarPeriodicamenteSiCorresponde y sus vecinas package-private
+ * reciben usuarioId explícito en vez de resolverlo del contexto: BuscadorOfertasServicio ya lo
+ * tiene resuelto una sola vez para toda la búsqueda y lo pasa, en vez de volver a consultarlo acá.
  */
 @Service
 public class KeywordServicio {
@@ -57,23 +65,28 @@ public class KeywordServicio {
     private final KeywordRendimientoRepository rendimientoRepositorio;
     private final PerfilMarcaPersonalServicio perfilServicio;
     private final AnthropicCliente anthropicCliente;
+    private final ContextoUsuarioActual contextoUsuarioActual;
 
     public KeywordServicio(KeywordBusquedaRepository keywordRepositorio,
                             KeywordRendimientoRepository rendimientoRepositorio,
                             PerfilMarcaPersonalServicio perfilServicio,
-                            AnthropicCliente anthropicCliente) {
+                            AnthropicCliente anthropicCliente,
+                            ContextoUsuarioActual contextoUsuarioActual) {
         this.keywordRepositorio = keywordRepositorio;
         this.rendimientoRepositorio = rendimientoRepositorio;
         this.perfilServicio = perfilServicio;
         this.anthropicCliente = anthropicCliente;
+        this.contextoUsuarioActual = contextoUsuarioActual;
     }
 
     public List<KeywordRespuesta> listar() {
-        return keywordRepositorio.findAll().stream().map(KeywordRespuesta::desdeEntidad).toList();
+        return keywordRepositorio.findAllByUsuarioId(contextoUsuarioActual.usuarioId()).stream()
+                .map(KeywordRespuesta::desdeEntidad).toList();
     }
 
     /** Se llama al completar el onboarding, o cuando el usuario lo pide de nuevo manualmente (SPEC.md sección 9.2). */
     public List<KeywordRespuesta> generarKeywordsIniciales() {
+        UUID usuarioId = contextoUsuarioActual.usuarioId();
         PerfilMarcaPersonalRespuesta perfil = perfilServicio.obtener();
 
         String promptUsuario = PROMPT_USUARIO_GENERAR.formatted(
@@ -83,7 +96,7 @@ public class KeywordServicio {
 
         KeywordClaude resultado = anthropicCliente.generarJson(PROMPT_SISTEMA_GENERAR, promptUsuario, KeywordClaude.class);
 
-        List<String> yaActivas = keywordRepositorio.findAllByActivaTrue().stream()
+        List<String> yaActivas = keywordRepositorio.findAllByUsuarioIdAndActivaTrue(usuarioId).stream()
                 .map(k -> k.getKeyword().toLowerCase()).toList();
 
         List<KeywordBusqueda> nuevas = resultado.keywords().stream()
@@ -91,6 +104,7 @@ public class KeywordServicio {
                 .filter(item -> !yaActivas.contains(item.keyword().toLowerCase()))
                 .map(item -> {
                     KeywordBusqueda k = new KeywordBusqueda();
+                    k.setUsuarioId(usuarioId);
                     k.setKeyword(item.keyword());
                     k.setOrigen(item.origen());
                     return k;
@@ -102,24 +116,24 @@ public class KeywordServicio {
     }
 
     /**
-     * Se dispara desde el flujo normal de búsqueda cada ~20 búsquedas registradas (SPEC.md
-     * sección 9.2) — no hace falta un scheduler propio porque el disparador es el propio uso.
+     * Se dispara desde el flujo normal de búsqueda cada ~20 búsquedas registradas por usuario
+     * (SPEC.md sección 9.2) — no hace falta un scheduler propio porque el disparador es el propio uso.
      */
-    void evaluarPeriodicamenteSiCorresponde() {
-        long totalBusquedas = rendimientoRepositorio.count();
+    void evaluarPeriodicamenteSiCorresponde(UUID usuarioId) {
+        long totalBusquedas = rendimientoRepositorio.countByKeyword_UsuarioId(usuarioId);
         if (totalBusquedas == 0 || totalBusquedas % CADA_N_BUSQUEDAS != 0) {
             return;
         }
-        List<String> queRindieronBien = obtenerKeywordsQueRindieronBien();
-        desactivarKeywordsDeBajoRendimiento();
+        List<String> queRindieronBien = obtenerKeywordsQueRindieronBien(usuarioId);
+        desactivarKeywordsDeBajoRendimiento(usuarioId);
         if (!queRindieronBien.isEmpty()) {
-            generarVariantesDesdeLasQueRindieronBien(queRindieronBien);
+            generarVariantesDesdeLasQueRindieronBien(usuarioId, queRindieronBien);
         }
     }
 
     /** Package-private para poder testear la lógica de desactivación sin depender del contador de "cada 20". */
-    void desactivarKeywordsDeBajoRendimiento() {
-        for (KeywordBusqueda keyword : keywordRepositorio.findAllByActivaTrue()) {
+    void desactivarKeywordsDeBajoRendimiento(UUID usuarioId) {
+        for (KeywordBusqueda keyword : keywordRepositorio.findAllByUsuarioIdAndActivaTrue(usuarioId)) {
             var rendimientos = rendimientoRepositorio.findAllByKeywordId(keyword.getId());
             if (rendimientos.size() < MINIMO_BUSQUEDAS_PARA_EVALUAR) {
                 continue;
@@ -133,19 +147,19 @@ public class KeywordServicio {
     }
 
     /** Package-private para poder testearla aislada del conteo de "cada 20". */
-    List<String> obtenerKeywordsQueRindieronBien() {
-        return keywordRepositorio.findAllByActivaTrue().stream()
+    List<String> obtenerKeywordsQueRindieronBien(UUID usuarioId) {
+        return keywordRepositorio.findAllByUsuarioIdAndActivaTrue(usuarioId).stream()
                 .filter(k -> rendimientoRepositorio.findAllByKeywordId(k.getId()).stream()
                         .anyMatch(r -> r.getCantidadRelevantes() > 0))
                 .map(KeywordBusqueda::getKeyword)
                 .toList();
     }
 
-    private void generarVariantesDesdeLasQueRindieronBien(List<String> keywordsQueRindieronBien) {
+    private void generarVariantesDesdeLasQueRindieronBien(UUID usuarioId, List<String> keywordsQueRindieronBien) {
         String promptUsuario = PROMPT_USUARIO_VARIANTES.formatted(String.join(", ", keywordsQueRindieronBien));
         KeywordClaude resultado = anthropicCliente.generarJson(PROMPT_SISTEMA_VARIANTES, promptUsuario, KeywordClaude.class);
 
-        List<String> yaActivas = keywordRepositorio.findAllByActivaTrue().stream()
+        List<String> yaActivas = keywordRepositorio.findAllByUsuarioIdAndActivaTrue(usuarioId).stream()
                 .map(k -> k.getKeyword().toLowerCase()).toList();
 
         List<KeywordBusqueda> nuevas = resultado.keywords().stream()
@@ -153,6 +167,7 @@ public class KeywordServicio {
                 .filter(item -> !yaActivas.contains(item.keyword().toLowerCase()))
                 .map(item -> {
                     KeywordBusqueda k = new KeywordBusqueda();
+                    k.setUsuarioId(usuarioId);
                     k.setKeyword(item.keyword());
                     k.setOrigen(item.origen());
                     return k;

@@ -6,5 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface KeywordBusquedaRepository extends JpaRepository<KeywordBusqueda, UUID> {
 
-    List<KeywordBusqueda> findAllByActivaTrue();
+    List<KeywordBusqueda> findAllByUsuarioId(UUID usuarioId);
+
+    List<KeywordBusqueda> findAllByUsuarioIdAndActivaTrue(UUID usuarioId);
 }

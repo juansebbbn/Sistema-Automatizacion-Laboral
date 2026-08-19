@@ -10,8 +10,9 @@ import java.util.UUID;
 import org.hibernate.annotations.CreationTimestamp;
 
 /**
- * Usuario único de la app (SPEC.md sección 3). No hay registro público: la única fila se crea
- * al arrancar la app si la tabla está vacía (ver BootstrapUsuarioAdmin).
+ * Usuario de la app (CAMBIOS.md, pedido 19/08/2026: multi-usuario). Cualquiera puede registrarse
+ * vía POST /api/auth/registro; BootstrapUsuarioAdmin sigue existiendo como conveniencia opcional
+ * de desarrollo, no como el único punto de alta.
  */
 @Entity
 @Table(name = "usuarios")

@@ -10,6 +10,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.proyecto.auth.ContextoUsuarioActual;
 import com.proyecto.claude.AnthropicCliente;
 import com.proyecto.contenido.dto.AutocriticaClaude;
 import com.proyecto.contenido.dto.BorradorClaude;
@@ -46,8 +47,13 @@ class ContenidoServicioTest {
     @Mock
     private AnthropicCliente anthropicCliente;
 
+    @Mock
+    private ContextoUsuarioActual contextoUsuarioActual;
+
     @InjectMocks
     private ContenidoServicio servicio;
+
+    private static final UUID USUARIO_ID = UUID.randomUUID();
 
     private static PerfilMarcaPersonalRespuesta perfilDePrueba() {
         return new PerfilMarcaPersonalRespuesta(
@@ -59,8 +65,9 @@ class ContenidoServicioTest {
 
     @Test
     void generar_conAutocriticaAprobadaEnPrimerIntento_noRegenera() {
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
         when(perfilServicio.obtener()).thenReturn(perfilDePrueba());
-        when(ejemploRepositorio.findByFormato("texto_simple")).thenReturn(List.of());
+        when(ejemploRepositorio.findByFormatoDisponiblesParaUsuario("texto_simple", USUARIO_ID)).thenReturn(List.of());
         when(anthropicCliente.generarJson(anyString(), anyString(), eq(BorradorClaude.class)))
                 .thenReturn(new BorradorClaude("Un posteo con hook, sin links, y una pregunta al final. ¿Vos qué pensás?", null));
         when(anthropicCliente.generarJson(anyString(), anyString(), eq(AutocriticaClaude.class)))
@@ -76,8 +83,9 @@ class ContenidoServicioTest {
 
     @Test
     void generar_conAutocriticaRechazada_regeneraUnaSolaVez() {
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
         when(perfilServicio.obtener()).thenReturn(perfilDePrueba());
-        when(ejemploRepositorio.findByFormato("texto_simple")).thenReturn(List.of());
+        when(ejemploRepositorio.findByFormatoDisponiblesParaUsuario("texto_simple", USUARIO_ID)).thenReturn(List.of());
         when(anthropicCliente.generarJson(anyString(), anyString(), eq(BorradorClaude.class)))
                 .thenReturn(new BorradorClaude("Primera versión, sin pregunta de cierre.", null))
                 .thenReturn(new BorradorClaude("Segunda versión, ya con pregunta. ¿Les pasó algo similar?", null));
@@ -105,13 +113,15 @@ class ContenidoServicioTest {
     @Test
     void actualizarEstado_marcandoComoUsado_creaUnEjemploAprobadoPorElUsuario() {
         PosteoGenerado posteo = new PosteoGenerado();
+        posteo.setUsuarioId(USUARIO_ID);
         posteo.setTema("liderazgo técnico");
         posteo.setFormato("texto_simple");
         posteo.setContenidoGenerado("contenido final");
         posteo.setFormatosSolicitados(List.of("texto_simple"));
 
         UUID id = UUID.randomUUID();
-        when(posteoRepositorio.findById(id)).thenReturn(Optional.of(posteo));
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
+        when(posteoRepositorio.findByIdAndUsuarioId(id, USUARIO_ID)).thenReturn(Optional.of(posteo));
         when(posteoRepositorio.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         servicio.actualizarEstado(id, "usado");
@@ -126,13 +136,15 @@ class ContenidoServicioTest {
     @Test
     void actualizarEstado_marcandoComoDescartado_noTocaLaBibliotecaDeEjemplos() {
         PosteoGenerado posteo = new PosteoGenerado();
+        posteo.setUsuarioId(USUARIO_ID);
         posteo.setFormato("texto_simple");
         posteo.setTema("tema");
         posteo.setContenidoGenerado("contenido");
         posteo.setFormatosSolicitados(List.of("texto_simple"));
 
         UUID id = UUID.randomUUID();
-        when(posteoRepositorio.findById(id)).thenReturn(Optional.of(posteo));
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
+        when(posteoRepositorio.findByIdAndUsuarioId(id, USUARIO_ID)).thenReturn(Optional.of(posteo));
         when(posteoRepositorio.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         servicio.actualizarEstado(id, "descartado");
@@ -143,7 +155,8 @@ class ContenidoServicioTest {
     @Test
     void actualizarEstado_conIdInexistente_lanzaPosteoNoEncontrado() {
         UUID id = UUID.randomUUID();
-        when(posteoRepositorio.findById(id)).thenReturn(Optional.empty());
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
+        when(posteoRepositorio.findByIdAndUsuarioId(id, USUARIO_ID)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> servicio.actualizarEstado(id, "usado"))
                 .isInstanceOf(PosteoNoEncontradoExcepcion.class);

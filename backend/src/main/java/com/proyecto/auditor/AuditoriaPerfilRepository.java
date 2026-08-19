@@ -6,7 +6,8 @@ import org.springframework.data.jpa.repository.JpaRepository;
 
 public interface AuditoriaPerfilRepository extends JpaRepository<AuditoriaPerfil, UUID> {
 
-    List<AuditoriaPerfil> findAllByOrderByFechaAuditoriaDesc();
+    List<AuditoriaPerfil> findAllByUsuarioIdOrderByFechaAuditoriaDesc(UUID usuarioId);
 
-    List<AuditoriaPerfil> findAllByPlataformaAndCampoOrderByFechaAuditoriaDesc(String plataforma, String campo);
+    List<AuditoriaPerfil> findAllByUsuarioIdAndPlataformaAndCampoOrderByFechaAuditoriaDesc(
+            UUID usuarioId, String plataforma, String campo);
 }

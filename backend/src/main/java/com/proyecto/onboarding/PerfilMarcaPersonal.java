@@ -18,9 +18,9 @@ import org.hibernate.type.SqlTypes;
 
 /**
  * Perfil de marca personal (documentacion/SPEC.md sección 6.4) — la base de todo el sistema.
- * Se completa progresivamente en 5 bloques a través del wizard de onboarding; al ser una app de
- * un solo usuario, existe una única fila (ver PerfilMarcaPersonalServicio para el manejo de esa
- * regla, análogo al de Usuario).
+ * Se completa progresivamente en 5 bloques a través del wizard de onboarding; desde que la app
+ * es multi-usuario (CAMBIOS.md, 19/08/2026) cada usuario tiene a lo sumo una fila propia,
+ * identificada por usuario_id (ver PerfilMarcaPersonalServicio para el manejo de esa regla).
  *
  * Los campos de tipo lista (industrias_interes, pilares_contenido, etc.) se mapean directo a
  * columnas Postgres text[] usando el soporte nativo de arrays de Hibernate 6
@@ -39,6 +39,9 @@ public class PerfilMarcaPersonal {
     @Id
     @GeneratedValue
     private UUID id;
+
+    @Column(name = "usuario_id", nullable = false)
+    private UUID usuarioId;
 
     // Bloque 1: objetivo
     @Column(name = "objetivo_principal", nullable = false)

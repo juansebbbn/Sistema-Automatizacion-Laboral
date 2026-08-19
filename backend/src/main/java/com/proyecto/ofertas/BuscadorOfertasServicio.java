@@ -1,5 +1,6 @@
 package com.proyecto.ofertas;
 
+import com.proyecto.auth.ContextoUsuarioActual;
 import com.proyecto.ofertas.dto.OfertaRespuesta;
 import com.proyecto.ofertas.fuentes.FuenteOfertas;
 import com.proyecto.ofertas.fuentes.OfertaExterna;
@@ -12,6 +13,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
@@ -38,6 +40,7 @@ class BuscadorOfertasServicio {
     private final KeywordRendimientoRepository rendimientoRepositorio;
     private final PerfilMarcaPersonalServicio perfilServicio;
     private final KeywordServicio keywordServicio;
+    private final ContextoUsuarioActual contextoUsuarioActual;
     private final List<FuenteOfertas> fuentes;
 
     BuscadorOfertasServicio(OfertaCacheRepository ofertaCacheRepositorio,
@@ -45,17 +48,20 @@ class BuscadorOfertasServicio {
                              KeywordRendimientoRepository rendimientoRepositorio,
                              PerfilMarcaPersonalServicio perfilServicio,
                              KeywordServicio keywordServicio,
+                             ContextoUsuarioActual contextoUsuarioActual,
                              List<FuenteOfertas> fuentes) {
         this.ofertaCacheRepositorio = ofertaCacheRepositorio;
         this.keywordRepositorio = keywordRepositorio;
         this.rendimientoRepositorio = rendimientoRepositorio;
         this.perfilServicio = perfilServicio;
         this.keywordServicio = keywordServicio;
+        this.contextoUsuarioActual = contextoUsuarioActual;
         this.fuentes = fuentes;
     }
 
     List<OfertaRespuesta> buscar(String region, String pais, String plataformaOrigen) {
-        List<KeywordBusqueda> keywordsActivas = keywordRepositorio.findAllByActivaTrue();
+        UUID usuarioId = contextoUsuarioActual.usuarioId();
+        List<KeywordBusqueda> keywordsActivas = keywordRepositorio.findAllByUsuarioIdAndActivaTrue(usuarioId);
         List<String> keywords = keywordsActivas.stream().map(KeywordBusqueda::getKeyword).toList();
         if (keywords.isEmpty()) {
             return List.of();
@@ -63,14 +69,14 @@ class BuscadorOfertasServicio {
 
         PerfilMarcaPersonalRespuesta perfil = perfilServicio.obtenerSiExiste().orElse(null);
         String hash = HashBusqueda.calcular(keywords, region, pais);
-        List<OfertaCache> ofertas = obtenerDesdeCacheOBuscarFresco(hash, keywords, keywordsActivas, region, pais, perfil);
+        List<OfertaCache> ofertas = obtenerDesdeCacheOBuscarFresco(usuarioId, hash, keywords, keywordsActivas, region, pais, perfil);
 
         return rankear(ofertas, perfil).stream()
                 .filter(o -> plataformaOrigen == null || plataformaOrigen.equalsIgnoreCase(o.plataformaOrigen()))
                 .toList();
     }
 
-    private List<OfertaCache> obtenerDesdeCacheOBuscarFresco(String hash, List<String> keywords,
+    private List<OfertaCache> obtenerDesdeCacheOBuscarFresco(UUID usuarioId, String hash, List<String> keywords,
                                                                List<KeywordBusqueda> keywordsActivas,
                                                                String region, String pais,
                                                                PerfilMarcaPersonalRespuesta perfil) {
@@ -97,7 +103,7 @@ class BuscadorOfertasServicio {
         Map<String, List<OfertaExterna>> todosLosResultados = new java.util.HashMap<>(resultadosPrimarios);
         todosLosResultados.putAll(resultadosSecundarios);
         registrarRendimiento(keywordsActivas, todosLosResultados, region, pais, perfil);
-        keywordServicio.evaluarPeriodicamenteSiCorresponde();
+        keywordServicio.evaluarPeriodicamenteSiCorresponde(usuarioId);
 
         return guardadas;
     }
