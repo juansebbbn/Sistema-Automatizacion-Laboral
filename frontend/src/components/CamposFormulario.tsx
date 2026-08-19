@@ -1,0 +1,148 @@
+"use client";
+
+// Primitivas de formulario genéricas, sin lógica de negocio de ningún módulo en particular —
+// las usan el wizard de onboarding (SPEC.md sección 6.2) y el generador de contenido (sección 8.4).
+
+const CLASE_LABEL = "block text-sm font-medium text-neutral-700";
+const CLASE_INPUT =
+  "w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-500 focus:outline-none";
+
+interface PropsCampoTexto {
+  etiqueta: string;
+  valor: string;
+  onCambio: (valor: string) => void;
+  placeholder?: string;
+  ayuda?: string;
+}
+
+export function CampoTexto({ etiqueta, valor, onCambio, placeholder, ayuda }: PropsCampoTexto) {
+  return (
+    <div className="space-y-1">
+      <label className={CLASE_LABEL}>{etiqueta}</label>
+      {ayuda && <p className="text-xs text-neutral-500">{ayuda}</p>}
+      <input
+        type="text"
+        value={valor}
+        onChange={(e) => onCambio(e.target.value)}
+        placeholder={placeholder}
+        className={CLASE_INPUT}
+      />
+    </div>
+  );
+}
+
+interface PropsCampoTextoLargo extends PropsCampoTexto {
+  filas?: number;
+}
+
+export function CampoTextoLargo({ etiqueta, valor, onCambio, placeholder, ayuda, filas = 4 }: PropsCampoTextoLargo) {
+  return (
+    <div className="space-y-1">
+      <label className={CLASE_LABEL}>{etiqueta}</label>
+      {ayuda && <p className="text-xs text-neutral-500">{ayuda}</p>}
+      <textarea
+        value={valor}
+        onChange={(e) => onCambio(e.target.value)}
+        placeholder={placeholder}
+        rows={filas}
+        className={CLASE_INPUT}
+      />
+    </div>
+  );
+}
+
+interface PropsCampoLista {
+  etiqueta: string;
+  valores: string[];
+  onCambio: (valores: string[]) => void;
+  placeholder?: string;
+  ayuda?: string;
+}
+
+/** Lista simple separada por comas — alcanza para no meter una librería de tags en el MVP. */
+export function CampoLista({ etiqueta, valores, onCambio, placeholder, ayuda }: PropsCampoLista) {
+  return (
+    <div className="space-y-1">
+      <label className={CLASE_LABEL}>{etiqueta}</label>
+      <p className="text-xs text-neutral-500">{ayuda ?? "Separá cada ítem con una coma."}</p>
+      <input
+        type="text"
+        value={valores.join(", ")}
+        onChange={(e) =>
+          onCambio(
+            e.target.value
+              .split(",")
+              .map((v) => v.trim())
+              .filter((v) => v.length > 0)
+          )
+        }
+        placeholder={placeholder}
+        className={CLASE_INPUT}
+      />
+    </div>
+  );
+}
+
+interface PropsCampoSelect {
+  etiqueta: string;
+  valor: string;
+  onCambio: (valor: string) => void;
+  opciones: { valor: string; etiqueta: string }[];
+}
+
+export function CampoSelect({ etiqueta, valor, onCambio, opciones }: PropsCampoSelect) {
+  return (
+    <div className="space-y-1">
+      <label className={CLASE_LABEL}>{etiqueta}</label>
+      <select value={valor} onChange={(e) => onCambio(e.target.value)} className={CLASE_INPUT}>
+        <option value="">Sin definir</option>
+        {opciones.map((opcion) => (
+          <option key={opcion.valor} value={opcion.valor}>
+            {opcion.etiqueta}
+          </option>
+        ))}
+      </select>
+    </div>
+  );
+}
+
+interface PropsCampoCheckboxGroup {
+  etiqueta: string;
+  seleccionados: string[];
+  onCambio: (seleccionados: string[]) => void;
+  opciones: { valor: string; etiqueta: string }[];
+  ayuda?: string;
+}
+
+export function CampoCheckboxGroup({ etiqueta, seleccionados, onCambio, opciones, ayuda }: PropsCampoCheckboxGroup) {
+  function alternar(valor: string) {
+    if (seleccionados.includes(valor)) {
+      onCambio(seleccionados.filter((v) => v !== valor));
+    } else {
+      onCambio([...seleccionados, valor]);
+    }
+  }
+
+  return (
+    <div className="space-y-1">
+      <label className={CLASE_LABEL}>{etiqueta}</label>
+      {ayuda && <p className="text-xs text-neutral-500">{ayuda}</p>}
+      <div className="flex flex-wrap gap-3 pt-1">
+        {opciones.map((opcion) => (
+          <label
+            key={opcion.valor}
+            className="flex items-center gap-2 rounded-md border border-neutral-300 px-3 py-1.5 text-sm has-[:checked]:border-neutral-900 has-[:checked]:bg-neutral-900 has-[:checked]:text-white"
+          >
+            <input
+              type="checkbox"
+              checked={seleccionados.includes(opcion.valor)}
+              onChange={() => alternar(opcion.valor)}
+              className="sr-only"
+            />
+            {opcion.etiqueta}
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
