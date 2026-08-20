@@ -150,3 +150,15 @@ select:focus-visible,
     background-color: var(--color-primary-dark);
   }
 }
+
+/*
+ * CAMBIOS.md (20/08/2026): degradé del hero del landing público ("/", app/page.tsx) — la única
+ * pantalla oscura de toda la app, a propósito: es la puerta de entrada antes del login, no una
+ * pantalla del producto en sí, así que puede tomarse una licencia visual que el resto de la UI
+ * (deliberadamente clara, ver la nota de arriba sobre el modo oscuro) no se toma. El primer color
+ * (#0B1F3A) no es un token del sistema — es el mismo azul primario oscurecido, solo para dar
+ * el contraste dramático que tenía el degradé de referencia sin salirse de la familia de color.
+ */
+.landing-hero {
+  background: linear-gradient(180deg, #0b1f3a 0%, var(--color-primary-dark) 42%, var(--color-primary) 78%, #3e72ae 100%);
+}

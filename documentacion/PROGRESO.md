@@ -551,3 +551,56 @@
 
 **Bloqueos o dudas (si aplica):**
 - Ninguno.
+
+---
+
+## [20/08/2026] — Landing público antes del login
+
+**Hecho:**
+- Se presentó primero una vista previa (artefacto HTML publicado, sin tocar código) adaptando una
+  referencia visual que pasó el usuario (landing de "Ballance", un producto de pagos ajeno): misma
+  composición (eyebrow + headline + subcopy + dos CTA + espacio para imagen) pero sin su logo ni
+  su menú, con copy real del sistema y la paleta "Azul Trayectoria" en vez de navy+naranja.
+  Aprobada la vista previa, se pidió implementarla como primera pantalla del sistema, antes del
+  login, con una opción de "Iniciar sesión" agregada de forma prolija.
+- `app/page.tsx`: pasa de ser un redirect a `/onboarding` (sesión del 20/08/2026 anterior) a ser
+  el landing público real — eyebrow, headline "Tu marca, sin fricción", copy sobre el sistema,
+  botón outline "Ver cómo funciona" (→ `/teoria`, que al no tener sesión termina pidiendo login —
+  aceptable, patrón común de gatear contenido detrás del signup) y botón filled blanco
+  "Crear cuenta" (→ `/registro`). Arriba a la derecha, un link minimalista "Iniciar sesión →" en
+  vez de un botón pesado — es la única pieza de navegación que tiene la página, a propósito
+  (nada de logo ni menú, tal como se pidió sobre la referencia). El espacio donde iba la foto de
+  la referencia queda vacío, reservado para una imagen propia futura.
+- `proxy.ts`: "/" pasa a ser ruta pública (antes solo lo eran `/login`, `/registro` y `/api/auth`)
+  para que un visitante sin sesión pueda verla. Un usuario que ya está logueado y pisa "/" (o
+  vuelve a `/login`/`/registro`) sigue yendo directo a `/onboarding`, mismo comportamiento de
+  antes — el landing nunca se le muestra a alguien que ya está adentro.
+- `globals.css`: nueva clase `.landing-hero` con el degradé oscuro de la referencia, adaptado a
+  los tonos de "Azul Trayectoria" (con un cuarto tono, `#0B1F3A`, que no es un token del sistema —
+  es el primario oscurecido para dar el contraste dramático del original sin salirse de la familia
+  de color). Es la única pantalla oscura de toda la app, documentado como excepción deliberada: es
+  la puerta de entrada antes del login, no una pantalla del producto en sí, que sigue siendo
+  100% clara (`documentacion/DISENO.md`).
+- **Verificado**: `tsc`/`eslint`/`next build` limpios (`/` queda estático). Con Playwright: un
+  visitante sin sesión ve el landing completo (desktop y mobile) y los links "Iniciar sesión" /
+  "Crear cuenta" llevan a `/login`/`/registro`; un usuario con sesión que visita "/" termina en
+  `/onboarding` sin ver el landing — sin errores de consola.
+
+**Decisiones técnicas tomadas:**
+- **"Ver cómo funciona" apunta a `/teoria` (ruta protegida) en vez de una página nueva:** no hay
+  contenido público de "cómo funciona" todavía — crear una página nueva solo para este link era
+  más de lo pedido. Un visitante sin sesión que lo clickea termina en `/login`, que es un patrón
+  aceptado (contenido gateado detrás del signup), documentado acá para que quede claro que es
+  intencional y no un bug si se repite el reporte.
+- **El degradé del hero no se agrega a `@theme` como tokens nuevos:** `documentacion/DISENO.md`
+  define la paleta para el producto (100% claro); este degradé se usa en un solo lugar y es una
+  licencia deliberada del landing, no algo para reutilizar en el resto de la app — agregarlo como
+  tokens globales hubiese sugerido lo contrario.
+
+**Pendiente / próximos pasos:**
+- El espacio para la imagen del hero sigue vacío — pendiente de que el usuario provea una imagen
+  propia o pida contenido ahí.
+- Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
