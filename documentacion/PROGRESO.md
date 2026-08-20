@@ -623,3 +623,26 @@
 
 **Bloqueos o dudas (si aplica):**
 - Ninguno.
+
+---
+
+## [20/08/2026] — Revertido: recuadro azul en las cards principales
+
+**Hecho:**
+- El usuario probó el cambio anterior (`4fe5abe`, recuadro `border-2 border-primary` en la card
+  principal de cada página) y no le gustó el resultado — pidió revertirlo. `git revert --no-edit
+  4fe5abe` (commit `f62bcf9`), sin tocar nada más. Las cards vuelven al borde gris fino
+  (`border border-border`) de antes en los 12 archivos afectados.
+- **Verificado**: `tsc`/`eslint` limpios tras el revert.
+
+**Decisiones técnicas tomadas:**
+- **`git revert`, no `reset`:** mantiene el historial completo (se ve que se probó y se descartó,
+  con el motivo) en vez de borrar el commit como si nunca hubiese existido.
+
+**Pendiente / próximos pasos:**
+- El pedido original ("las boxes de las distintas páginas") sigue sin una solución visual
+  aplicada — si el usuario pide otra variante (otro grosor, otro color, un acento distinto en vez
+  de un borde completo), evaluarlo desde cero en vez de reintentar la misma idea.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
