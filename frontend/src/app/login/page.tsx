@@ -48,7 +48,7 @@ export default function PaginaLogin() {
   }
 
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center bg-neutral-50 px-4">
+    <main className="landing-hero flex min-h-screen flex-col items-center justify-center px-4">
       <form
         onSubmit={manejarEnvio}
         className="w-full max-w-sm space-y-4 rounded-lg border border-border bg-white p-8 shadow-sm"

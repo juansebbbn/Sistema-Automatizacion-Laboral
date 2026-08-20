@@ -604,3 +604,22 @@
 
 **Bloqueos o dudas (si aplica):**
 - Ninguno.
+
+---
+
+## [20/08/2026] — Mismo degradé del landing en /login y /registro
+
+**Hecho:**
+- Pedido puntual: que "Iniciar sesión" y "Crear cuenta" compartan el mismo degradé que el landing.
+- `app/login/page.tsx` y `app/registro/page.tsx`: el `<main>` pasa de `bg-neutral-50` a la clase
+  `.landing-hero` (la misma que ya usaba `app/page.tsx`) — la card blanca del formulario queda
+  igual, solo cambia el fondo detrás. Comentario de `globals.css` actualizado para reflejar que
+  `.landing-hero` ahora es compartida por las tres pantallas previas al login, no solo el landing.
+- **Verificado**: `tsc`/`eslint`/`next build` limpios. Con Playwright: `/login` y `/registro`
+  muestran el mismo degradé oscuro que `/`, con la card del formulario legible encima.
+
+**Pendiente / próximos pasos:**
+- Ninguno específico. Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
