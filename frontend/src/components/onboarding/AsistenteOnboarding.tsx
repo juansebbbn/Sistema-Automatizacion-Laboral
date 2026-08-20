@@ -206,10 +206,10 @@ export default function AsistenteOnboarding({ perfilInicial }: { perfilInicial: 
           quieras para actualizarlo.
         </p>
         <button
-          onClick={() => router.push("/")}
+          onClick={() => router.push("/perfil")}
           className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark"
         >
-          Ir al inicio
+          Continuar al auditor de perfil
         </button>
       </div>
     );

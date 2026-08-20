@@ -468,3 +468,45 @@
 
 **Bloqueos o dudas (si aplica):**
 - Ninguno.
+
+---
+
+## [20/08/2026] — Sacar "Inicio" de la navegación, Teoría al final
+
+**Hecho:**
+- Pedido puntual: sacar la página de "Inicio" (el dashboard agregado el 19/08/2026) y mover
+  "Teoría" al final de la barra de navegación.
+- `components/BarraNavegacion.tsx`: se saca "Inicio" del array `ENLACES` y "Teoría" pasa a ser el
+  último ítem — es contenido de referencia/consulta, no un paso de flujo de trabajo como el resto
+  de los módulos, tiene más sentido al final que compitiendo por el primer lugar. La marca de la
+  nav (`marca·personal`) ahora linkea a `/onboarding` en vez de `/`. `esActivo` se simplifica
+  (ya no hace falta el caso especial de `href === "/"`).
+- `app/page.tsx`: se reemplaza el dashboard completo por un `redirect("/onboarding")` — se
+  mantiene la ruta "/" (no se borra del todo) para que un bookmark o el dominio pelado sigan
+  aterrizando en algún lado con sentido, en vez de un 404.
+- `app/login/page.tsx`, `app/registro/page.tsx`: `router.push("/")` → `router.push("/onboarding")`
+  después de loguear/registrar, para no pasar por el redirect intermedio de `app/page.tsx`.
+- `proxy.ts`: el redirect de "ya tenés sesión y estás en /login o /registro" apunta a
+  `/onboarding` en vez de `/`.
+- `components/onboarding/AsistenteOnboarding.tsx`: el botón al completar el wizard ("Ir al
+  inicio") ya no tiene a dónde ir — pasa a "Continuar al auditor de perfil" (`/perfil`), el
+  siguiente paso lógico del roadmap (`SPEC.md` sección 12) en vez de un lugar que ya no existe.
+- **Verificado**: `tsc`/`eslint`/`next build` limpios (`/` queda estático, es solo un redirect).
+  Con Playwright: login/registro nuevo aterriza directo en `/onboarding`, visitar `/` con sesión
+  activa también redirige ahí, y la nav muestra "Teoría" al final sin "Inicio" — sin errores de
+  consola.
+
+**Decisiones técnicas tomadas:**
+- **`/onboarding` como nuevo destino por defecto, no otro módulo:** es literalmente "la base de
+  todo el sistema" según `SPEC.md` sección 6 — el resto de los módulos (auditor, contenido,
+  ofertas) usan el perfil de marca personal como contexto, así que aterrizar ahí por defecto es
+  consistente con el propio diseño del sistema, no una elección arbitraria.
+- **No se borró `app/page.tsx` del todo:** dejar "/" sin ningún handler haría que cualquier
+  bookmark viejo o quien tipee el dominio pelado se encuentre con un 404 en vez de terminar en la
+  app — un redirect de una línea cuesta prácticamente nada y evita ese caso raro.
+
+**Pendiente / próximos pasos:**
+- Ninguno específico de este cambio. Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.

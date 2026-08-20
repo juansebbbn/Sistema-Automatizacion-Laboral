@@ -39,7 +39,7 @@ export default function PaginaRegistro() {
       return;
     }
 
-    router.push("/");
+    router.push("/onboarding");
     router.refresh();
   }
 

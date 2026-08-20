@@ -4,14 +4,16 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 
+// CAMBIOS.md (20/08/2026): se saca "Inicio" (ya no hay dashboard propio, "/" redirige directo a
+// /onboarding) y Teoría pasa al final — es contenido de referencia/consulta, no un paso de flujo
+// de trabajo como el resto, así que tiene más sentido al final que compitiendo por el primer lugar.
 const ENLACES = [
-  { href: "/", etiqueta: "Inicio" },
-  { href: "/teoria", etiqueta: "Teoría" },
   { href: "/onboarding", etiqueta: "Onboarding" },
   { href: "/perfil", etiqueta: "Auditor de perfil" },
   { href: "/contenido", etiqueta: "Contenido" },
   { href: "/ofertas", etiqueta: "Ofertas" },
   { href: "/networking", etiqueta: "Networking" },
+  { href: "/teoria", etiqueta: "Teoría" },
 ];
 
 // CAMBIOS.md (19/08/2026): la barra original no tenía versión mobile — a partir de ~7 links,
@@ -35,14 +37,14 @@ export default function BarraNavegacion() {
   }
 
   function esActivo(href: string) {
-    return href === "/" ? pathname === "/" : pathname.startsWith(href);
+    return pathname.startsWith(href);
   }
 
   return (
     <nav className="border-b border-border bg-white px-4 sm:px-6">
       <div className="flex items-center justify-between py-3">
         <div className="flex items-center gap-6">
-          <Link href="/" className="rounded-sm font-display text-[15px] font-bold tracking-tight text-primary">
+          <Link href="/onboarding" className="rounded-sm font-display text-[15px] font-bold tracking-tight text-primary">
             marca·personal
           </Link>
 

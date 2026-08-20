@@ -18,7 +18,7 @@ export function proxy(request: NextRequest) {
 
   if (tieneSesion && esPaginaDeAcceso) {
     const url = request.nextUrl.clone();
-    url.pathname = "/";
+    url.pathname = "/onboarding";
     return NextResponse.redirect(url);
   }
 

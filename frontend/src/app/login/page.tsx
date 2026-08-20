@@ -43,7 +43,7 @@ export default function PaginaLogin() {
       return;
     }
 
-    router.push("/");
+    router.push("/onboarding");
     router.refresh();
   }
 
