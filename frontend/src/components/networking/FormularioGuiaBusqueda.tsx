@@ -44,7 +44,7 @@ export default function FormularioGuiaBusqueda() {
         <input
           value={contexto}
           onChange={(e) => setContexto(e.target.value)}
-          className="mt-2 w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
+          className="mt-2 w-full"
         />
       </div>
 

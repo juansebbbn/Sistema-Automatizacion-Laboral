@@ -82,7 +82,7 @@ export default async function PaginaOfertas({
         <form method="get" className="flex flex-wrap gap-3 rounded-lg border border-border bg-white p-4 shadow-sm">
           <div className="space-y-1">
             <label className="block text-xs font-medium text-ink">Región</label>
-            <select name="region" defaultValue={region ?? ""} className="rounded-md border border-neutral-300 px-2 py-1.5 text-sm">
+            <select name="region" defaultValue={region ?? ""}>
               {REGIONES.map((r) => (
                 <option key={r.valor} value={r.valor}>
                   {r.etiqueta}
@@ -92,11 +92,11 @@ export default async function PaginaOfertas({
           </div>
           <div className="space-y-1">
             <label className="block text-xs font-medium text-ink">País</label>
-            <input name="pais" defaultValue={pais ?? ""} placeholder="Ej: AR" className="rounded-md border border-neutral-300 px-2 py-1.5 text-sm" />
+            <input name="pais" defaultValue={pais ?? ""} placeholder="Ej: AR" className="w-24" />
           </div>
           <div className="space-y-1">
             <label className="block text-xs font-medium text-ink">Plataforma de origen</label>
-            <select name="plataformaOrigen" defaultValue={plataformaOrigen ?? ""} className="rounded-md border border-neutral-300 px-2 py-1.5 text-sm">
+            <select name="plataformaOrigen" defaultValue={plataformaOrigen ?? ""}>
               {PLATAFORMAS.map((p) => (
                 <option key={p.valor} value={p.valor}>
                   {p.etiqueta}

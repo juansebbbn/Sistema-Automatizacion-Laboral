@@ -88,7 +88,7 @@ export default function FormularioAuditoria() {
             <select
               value={plataforma}
               onChange={(e) => cambiarPlataforma(e.target.value)}
-              className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
+              className="w-full"
             >
               {PLATAFORMAS.map((p) => (
                 <option key={p.valor} value={p.valor}>
@@ -102,7 +102,7 @@ export default function FormularioAuditoria() {
             <select
               value={campo}
               onChange={(e) => setCampo(e.target.value)}
-              className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
+              className="w-full"
             >
               {camposDisponibles.map((c) => (
                 <option key={c.valor} value={c.valor}>
@@ -124,7 +124,7 @@ export default function FormularioAuditoria() {
             value={contenidoActual}
             onChange={(e) => setContenidoActual(e.target.value)}
             rows={5}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
+            className="w-full"
           />
         </div>
 

@@ -82,3 +82,71 @@ select:focus-visible,
   outline-offset: 2px;
   border-radius: 2px;
 }
+
+/*
+ * CAMBIOS.md (20/08/2026): "las boxes de inputs tienen el estilo genérico del navegador" — cierto
+ * para <select> (flecha nativa del SO) y <input type="file"> (botón "Elegir archivo" sin estilar),
+ * y varios formularios (ofertas, ficha de contacto/candidatura, auditor) tenían su propio border/
+ * padding sueltos en vez de pasar por CamposFormulario.tsx. En @layer base para que cualquier
+ * utilidad de Tailwind aplicada directo en un componente (CLASE_INPUT incluido) siga ganando por
+ * encima de esto sin !important — esta es la base, no el techo.
+ */
+@layer base {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]),
+  select,
+  textarea {
+    appearance: none;
+    border-radius: 0.5rem;
+    border: 1px solid var(--color-border);
+    background-color: white;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.875rem;
+    color: var(--color-ink);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"])::placeholder,
+  textarea::placeholder {
+    color: var(--color-slate-soft);
+  }
+
+  input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    border-color: var(--color-primary);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-primary) 18%, transparent);
+  }
+
+  /* Flecha propia en vez de la del sistema operativo — es lo más "genérico del navegador" de un select. */
+  select {
+    background-image: url("data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2020%2020'%20fill='none'%20stroke='%235C6B7A'%20stroke-width='1.5'%3E%3Cpath%20d='M6%208l4%204%204-4'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.65rem center;
+    background-size: 1rem;
+    padding-right: 2.25rem;
+  }
+
+  /* El botón "Elegir archivo" nativo se reemplaza por uno con la marca en vez del botón gris del SO. */
+  input[type="file"] {
+    font-size: 0.875rem;
+    color: var(--color-slate);
+  }
+
+  input[type="file"]::file-selector-button {
+    margin-right: 1rem;
+    padding: 0.5rem 1rem;
+    border-radius: 0.5rem;
+    border: none;
+    background-color: var(--color-primary);
+    color: white;
+    font-weight: 500;
+    font-size: 0.8125rem;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+  }
+
+  input[type="file"]::file-selector-button:hover {
+    background-color: var(--color-primary-dark);
+  }
+}

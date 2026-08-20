@@ -126,11 +126,7 @@ export default function FichaCandidatura({
       <div className="space-y-4 rounded-lg border border-border bg-white p-6 shadow-sm">
         <h2 className="text-sm font-semibold text-ink">Historial</h2>
         <form onSubmit={agregarEvento} className="flex gap-2">
-          <select
-            value={tipoEvento}
-            onChange={(e) => setTipoEvento(e.target.value)}
-            className="rounded-md border border-neutral-300 px-2 py-1.5 text-sm"
-          >
+          <select value={tipoEvento} onChange={(e) => setTipoEvento(e.target.value)}>
             <option value="postulacion_enviada">Postulación enviada</option>
             <option value="respuesta_recibida">Respuesta recibida</option>
             <option value="entrevista_agendada">Entrevista agendada</option>
@@ -143,7 +139,7 @@ export default function FichaCandidatura({
             value={detalleEvento}
             onChange={(e) => setDetalleEvento(e.target.value)}
             placeholder="Detalle (opcional)"
-            className="flex-1 rounded-md border border-neutral-300 px-2 py-1.5 text-sm"
+            className="flex-1"
           />
           <button
             type="submit"

@@ -82,14 +82,14 @@ export default function FormularioAnalisis() {
             onChange={(e) => setValor(e.target.value)}
             rows={5}
             placeholder="Pegá el texto completo de la oferta..."
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
+            className="w-full"
           />
         ) : (
           <input
             value={valor}
             onChange={(e) => setValor(e.target.value)}
             placeholder="https://..."
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm"
+            className="w-full"
           />
         )}
 

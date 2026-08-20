@@ -510,3 +510,44 @@
 
 **Bloqueos o dudas (si aplica):**
 - Ninguno.
+
+---
+
+## [20/08/2026] — Inputs con estilo moderno (sacar el look nativo del navegador)
+
+**Hecho:**
+- Feedback puntual: las cajas de input/select/textarea seguían con el estilo genérico del
+  navegador en varios formularios — cierto sobre todo en los `<select>` (flecha nativa del SO) y
+  en `<input type="file">` (botón "Elegir archivo" gris sin estilar en Networking), y varios
+  formularios (filtro de Ofertas, ficha de contacto/candidatura, guía de búsqueda, análisis de
+  oferta, auditor) tenían su propio `border-neutral-300`/padding suelto en vez de pasar por
+  `CamposFormulario.tsx`.
+- `globals.css`, dentro de `@layer base` (para que cualquier utilidad de Tailwind aplicada en un
+  componente, como `CLASE_INPUT`, siga ganando sin necesidad de `!important`): estilo base para
+  todo `input`/`select`/`textarea` (borde, radio, padding, transición), foco con borde azul +
+  sombra suave, flecha propia para `<select>` (SVG en vez de la del sistema operativo) y el botón
+  `::file-selector-button` de `<input type="file">` reestilado con el azul de marca en vez del
+  botón gris nativo — una sola regla en vez de tocar cada formulario, mismo patrón ya usado para
+  `h1-h3` y `:focus-visible`.
+- Se sacaron las clases `rounded-md border border-neutral-300 px-2/3 py-1.5/2 text-sm` sueltas de
+  `app/ofertas/page.tsx`, `FichaCandidatura.tsx`, `FichaContacto.tsx`,
+  `FormularioGuiaBusqueda.tsx`, `FormularioAnalisis.tsx` y `FormularioAuditoria.tsx` — quedan sin
+  className (o solo con la clase de layout que sí hace falta, como `flex-1`/`w-24`) porque ahora
+  la base ya las cubre; evita que la regla nueva y las clases viejas peleen por el mismo padding.
+- **Verificado**: `tsc`/`eslint`/`next build` limpios. Con Playwright: los `<select>` de Ofertas y
+  Auditor muestran la flecha nueva, el input de archivo de Networking tiene el botón "Choose File"
+  en azul de marca, y el estado de foco en un select muestra el borde azul — sin errores de
+  consola.
+
+**Decisiones técnicas tomadas:**
+- **Base en `@layer base`, no reglas sin capa como `body`/`h1-h3`:** acá sí quiero que cualquier
+  componente pueda seguir personalizando border/padding/radio con una clase de Tailwind normal si
+  hace falta (por ejemplo `CLASE_INPUT` de `CamposFormulario.tsx`) — al vivir en `base`, pierde
+  automáticamente contra cualquier utilidad de `@layer utilities`, que es exactamente el
+  comportamiento que se busca acá (a diferencia de `body`/`h1-h3`, donde sí quería que ganara sí o sí).
+
+**Pendiente / próximos pasos:**
+- Ninguno específico. Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.

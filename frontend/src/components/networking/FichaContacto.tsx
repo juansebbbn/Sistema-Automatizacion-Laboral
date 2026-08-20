@@ -165,11 +165,7 @@ export default function FichaContacto({
       <div className="space-y-4 rounded-lg border border-border bg-white p-6 shadow-sm">
         <h2 className="text-sm font-semibold text-ink">Historial de interacciones</h2>
         <form onSubmit={agregarInteraccion} className="flex gap-2">
-          <select
-            value={tipoInteraccion}
-            onChange={(e) => setTipoInteraccion(e.target.value)}
-            className="rounded-md border border-neutral-300 px-2 py-1.5 text-sm"
-          >
+          <select value={tipoInteraccion} onChange={(e) => setTipoInteraccion(e.target.value)}>
             <option value="mensaje">Mensaje</option>
             <option value="llamada">Llamada</option>
             <option value="reunion">Reunión</option>
@@ -180,7 +176,7 @@ export default function FichaContacto({
             value={detalleInteraccion}
             onChange={(e) => setDetalleInteraccion(e.target.value)}
             placeholder="Detalle (opcional)"
-            className="flex-1 rounded-md border border-neutral-300 px-2 py-1.5 text-sm"
+            className="flex-1"
           />
           <button
             type="submit"
