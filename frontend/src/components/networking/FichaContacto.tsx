@@ -100,7 +100,7 @@ export default function FichaContacto({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-lg border-2 border-primary bg-white p-6 shadow-sm">
+      <div className="rounded-lg border border-border bg-white p-6 shadow-sm">
         <div className="flex items-start gap-4">
           <Avatar nombre={contacto.nombre} apellido={contacto.apellido} />
           <div className="min-w-0 flex-1">
@@ -126,7 +126,7 @@ export default function FichaContacto({
         </div>
       </div>
 
-      <div className="space-y-4 rounded-lg border-2 border-primary bg-white p-6 shadow-sm">
+      <div className="space-y-4 rounded-lg border border-border bg-white p-6 shadow-sm">
         <h2 className="text-sm font-semibold text-ink">Gestión</h2>
         <div className="grid grid-cols-2 gap-4">
           <CampoSelect etiqueta="Prioridad" valor={nivelPrioridad} onCambio={setNivelPrioridad} opciones={NIVELES_PRIORIDAD} />
@@ -145,7 +145,7 @@ export default function FichaContacto({
         </button>
       </div>
 
-      <div className="space-y-4 rounded-lg border-2 border-primary bg-white p-6 shadow-sm">
+      <div className="space-y-4 rounded-lg border border-border bg-white p-6 shadow-sm">
         <h2 className="text-sm font-semibold text-ink">Mensaje de reconexión sugerido</h2>
         <button
           onClick={generarMensaje}
@@ -162,7 +162,7 @@ export default function FichaContacto({
         )}
       </div>
 
-      <div className="space-y-4 rounded-lg border-2 border-primary bg-white p-6 shadow-sm">
+      <div className="space-y-4 rounded-lg border border-border bg-white p-6 shadow-sm">
         <h2 className="text-sm font-semibold text-ink">Historial de interacciones</h2>
         <form onSubmit={agregarInteraccion} className="flex gap-2">
           <select value={tipoInteraccion} onChange={(e) => setTipoInteraccion(e.target.value)}>

@@ -33,7 +33,7 @@ export default function FormularioGuiaBusqueda() {
   }
 
   return (
-    <form onSubmit={generar} className="space-y-3 rounded-lg border-2 border-primary bg-white p-5 shadow-sm">
+    <form onSubmit={generar} className="space-y-3 rounded-lg border border-border bg-white p-5 shadow-sm">
       <div>
         <label className="block text-sm font-medium text-ink">
           ¿A quién querés encontrar en LinkedIn?

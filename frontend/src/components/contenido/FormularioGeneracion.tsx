@@ -46,7 +46,7 @@ export default function FormularioGeneracion({ formatos }: { formatos: FormatoIn
 
   return (
     <div className="space-y-6">
-      <form onSubmit={generar} className="space-y-4 rounded-lg border-2 border-primary bg-white p-6 shadow-sm">
+      <form onSubmit={generar} className="space-y-4 rounded-lg border border-border bg-white p-6 shadow-sm">
         <CampoTextoLargo
           etiqueta="Tema del posteo"
           valor={tema}

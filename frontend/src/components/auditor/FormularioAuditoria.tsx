@@ -81,7 +81,7 @@ export default function FormularioAuditoria() {
 
   return (
     <div className="space-y-4">
-      <form onSubmit={enviar} className="space-y-4 rounded-lg border-2 border-primary bg-white p-6 shadow-sm">
+      <form onSubmit={enviar} className="space-y-4 rounded-lg border border-border bg-white p-6 shadow-sm">
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1">
             <label className="block text-sm font-medium text-ink">Plataforma</label>

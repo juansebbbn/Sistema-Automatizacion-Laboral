@@ -78,7 +78,7 @@ export default function FichaCandidatura({
 
   return (
     <div className="space-y-6">
-      <div className="rounded-lg border-2 border-primary bg-white p-6 shadow-sm">
+      <div className="rounded-lg border border-border bg-white p-6 shadow-sm">
         <div className="flex flex-wrap items-center gap-2">
           <h1 className="text-xl font-semibold text-ink">{candidatura.puesto}</h1>
           <Badge tono={TONO_ESTADO[candidatura.estado] ?? "neutral"}>{candidatura.estado.replace(/_/g, " ")}</Badge>
@@ -107,7 +107,7 @@ export default function FichaCandidatura({
         )}
       </div>
 
-      <div className="space-y-4 rounded-lg border-2 border-primary bg-white p-6 shadow-sm">
+      <div className="space-y-4 rounded-lg border border-border bg-white p-6 shadow-sm">
         <h2 className="text-sm font-semibold text-ink">Seguimiento</h2>
         <div className="grid grid-cols-2 gap-4">
           <CampoSelect etiqueta="Estado" valor={estado} onCambio={setEstado} opciones={ESTADOS} />
@@ -123,7 +123,7 @@ export default function FichaCandidatura({
         </button>
       </div>
 
-      <div className="space-y-4 rounded-lg border-2 border-primary bg-white p-6 shadow-sm">
+      <div className="space-y-4 rounded-lg border border-border bg-white p-6 shadow-sm">
         <h2 className="text-sm font-semibold text-ink">Historial</h2>
         <form onSubmit={agregarEvento} className="flex gap-2">
           <select value={tipoEvento} onChange={(e) => setTipoEvento(e.target.value)}>
