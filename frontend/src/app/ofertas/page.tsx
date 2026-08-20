@@ -79,7 +79,7 @@ export default async function PaginaOfertas({
 
         <PanelKeywords keywords={keywords} />
 
-        <form method="get" className="flex flex-wrap gap-3 rounded-lg border border-border bg-white p-4 shadow-sm">
+        <form method="get" className="flex flex-wrap gap-3 rounded-lg border-2 border-primary bg-white p-4 shadow-sm">
           <div className="space-y-1">
             <label className="block text-xs font-medium text-ink">Región</label>
             <select name="region" defaultValue={region ?? ""}>

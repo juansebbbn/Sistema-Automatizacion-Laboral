@@ -40,7 +40,7 @@ export default function FormularioImportarCsv() {
   }
 
   return (
-    <form onSubmit={subir} className="space-y-3 rounded-lg border border-border bg-white p-5 shadow-sm">
+    <form onSubmit={subir} className="space-y-3 rounded-lg border-2 border-primary bg-white p-5 shadow-sm">
       <div>
         <label className="block text-sm font-medium text-ink">Connections.csv de LinkedIn</label>
         <p className="text-xs text-slate-soft">

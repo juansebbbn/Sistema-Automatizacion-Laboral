@@ -27,7 +27,7 @@ export default function PanelKeywords({ keywords }: { keywords: KeywordBusqueda[
   }
 
   return (
-    <div className="rounded-lg border border-border bg-white p-5 shadow-sm">
+    <div className="rounded-lg border-2 border-primary bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold text-ink">Keywords de búsqueda ({activas.length} activas)</h2>
         <button

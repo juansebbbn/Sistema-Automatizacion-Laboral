@@ -51,7 +51,7 @@ export default function PaginaLogin() {
     <main className="landing-hero flex min-h-screen flex-col items-center justify-center px-4">
       <form
         onSubmit={manejarEnvio}
-        className="w-full max-w-sm space-y-4 rounded-lg border border-border bg-white p-8 shadow-sm"
+        className="w-full max-w-sm space-y-4 rounded-lg border-2 border-primary bg-white p-8 shadow-sm"
       >
         <h1 className="text-xl font-semibold text-ink">Iniciar sesión</h1>
 

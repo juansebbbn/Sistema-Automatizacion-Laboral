@@ -56,7 +56,7 @@ export default function FormularioAnalisis() {
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-border bg-white p-5 shadow-sm">
+    <div className="space-y-3 rounded-lg border-2 border-primary bg-white p-5 shadow-sm">
       <h2 className="text-sm font-semibold text-ink">Analizar una oferta puntual</h2>
       <form onSubmit={analizar} className="space-y-3">
         <div className="flex gap-2 text-xs">
