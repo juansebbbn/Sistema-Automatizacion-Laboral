@@ -27,26 +27,26 @@ export default function PanelKeywords({ keywords }: { keywords: KeywordBusqueda[
   }
 
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+    <div className="rounded-lg border border-border bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-neutral-900">Keywords de búsqueda ({activas.length} activas)</h2>
+        <h2 className="text-sm font-semibold text-ink">Keywords de búsqueda ({activas.length} activas)</h2>
         <button
           onClick={generar}
           disabled={generando}
-          className="rounded-md border border-neutral-300 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:border-neutral-900 disabled:opacity-50"
+          className="rounded-md border border-primary px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary-tint disabled:opacity-50"
         >
           {generando ? "Generando..." : activas.length === 0 ? "Generar keywords" : "Regenerar"}
         </button>
       </div>
       {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
       {activas.length === 0 ? (
-        <p className="mt-2 text-sm text-neutral-400">
+        <p className="mt-2 text-sm text-slate-soft">
           Todavía no hay keywords — generalas a partir de tu perfil de marca personal.
         </p>
       ) : (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {activas.map((k) => (
-            <span key={k.id} className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-neutral-700">
+            <span key={k.id} className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs text-ink">
               {k.keyword}
             </span>
           ))}

@@ -33,12 +33,12 @@ export default function FormularioGuiaBusqueda() {
   }
 
   return (
-    <form onSubmit={generar} className="space-y-3 rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+    <form onSubmit={generar} className="space-y-3 rounded-lg border border-border bg-white p-5 shadow-sm">
       <div>
-        <label className="block text-sm font-medium text-neutral-700">
+        <label className="block text-sm font-medium text-ink">
           ¿A quién querés encontrar en LinkedIn?
         </label>
-        <p className="text-xs text-neutral-500">
+        <p className="text-xs text-slate-soft">
           Ej: &quot;reclutadores de Mercado Libre&quot;, &quot;gente en roles de Staff Engineer en fintechs de LATAM&quot;.
         </p>
         <input
@@ -50,15 +50,15 @@ export default function FormularioGuiaBusqueda() {
 
       {error && <p className="text-sm text-red-600">{error}</p>}
       {resultado && (
-        <div className="rounded-md border border-neutral-200 bg-neutral-50 p-3">
-          <p className="whitespace-pre-wrap text-sm text-neutral-800">{resultado}</p>
+        <div className="rounded-md border border-border bg-neutral-50 p-3">
+          <p className="whitespace-pre-wrap text-sm text-ink">{resultado}</p>
         </div>
       )}
 
       <button
         type="submit"
         disabled={enviando || contexto.trim() === ""}
-        className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
+        className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50"
       >
         {enviando ? "Generando..." : "Sugerir términos de búsqueda"}
       </button>

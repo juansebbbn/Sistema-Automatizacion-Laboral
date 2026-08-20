@@ -3,28 +3,82 @@
 /*
  * CAMBIOS.md (19/08/2026): el boilerplate de create-next-app traía un modo oscuro automático
  * (@media prefers-color-scheme: dark) que ponía --background en casi negro. Esta app no tiene
- * ningún diseño oscuro — cada página usa texto oscuro (text-neutral-900, etc.) asumiendo un fondo
- * claro — y esa regla de "body" no está dentro de ningún @layer de Tailwind, así que por las
- * reglas de cascade layers le ganaba a las clases bg-neutral-50/bg-white de cada página en
- * sistemas con modo oscuro activado: el fondo se volvía negro y el texto oscuro quedaba
- * ilegible encima. Se saca el modo oscuro automático y se fija color-scheme: light para que los
- * controles nativos del navegador (select, checkboxes, date picker) tampoco se auto-oscurezcan.
+ * ningún diseño oscuro — cada página usa texto oscuro asumiendo un fondo claro — y esa regla de
+ * "body" no está dentro de ningún @layer de Tailwind, así que por las reglas de cascade layers le
+ * ganaba a las clases bg-canvas/bg-white de cada página en sistemas con modo oscuro activado: el
+ * fondo se volvía negro y el texto oscuro quedaba ilegible encima. Se fija color-scheme: light
+ * para que los controles nativos del navegador (select, checkboxes, date picker) tampoco se
+ * auto-oscurezcan.
  */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --background: #f5f6f8;
+  --foreground: #16202c;
   color-scheme: light;
 }
 
+/*
+ * Identidad "Azul Trayectoria" (CAMBIOS.md, 20/08/2026 — documentacion/DISENO.md tiene la
+ * paleta completa y el porqué de cada color, incluida la comparación con el azul de LinkedIn).
+ * Definidos acá y no como literales sueltos en cada componente para que un cambio de marca a
+ * futuro sea un solo lugar, y porque @theme inline es lo que hace que Tailwind genere las
+ * utilidades bg-primary, text-ink, border-border, font-display, etc.
+ */
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+
+  --color-primary: #1d4e8c;
+  --color-primary-dark: #153a69;
+  --color-primary-tint: #e7eff8;
+
+  --color-ink: #16202c;
+  --color-slate: #5c6b7a;
+  --color-slate-soft: #8592a0;
+
+  --color-canvas: #f5f6f8;
+  --color-border: #e1e4e8;
+
+  --color-success: #1b7a4c;
+  --color-success-tint: #e5f3eb;
+  --color-amber: #9a6b12;
+  --color-amber-tint: #fbf1dd;
+
+  --font-display: var(--font-display);
+  --font-body: var(--font-body);
+  --font-data: var(--font-data);
 }
 
 body {
   background: var(--background);
   color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-body), system-ui, sans-serif;
+}
+
+/*
+ * Títulos e identidad (nombres, h1/h2/h3) en la tipográfica de display — a propósito fuera de
+ * cualquier @layer, igual que "body" arriba: ningún componente le pone su propio font-family a
+ * un heading (solo tamaño/peso vía Tailwind), así que esto puede fijarlo una sola vez acá en vez
+ * de repetir la clase en cada archivo.
+ */
+h1,
+h2,
+h3 {
+  font-family: var(--font-display), system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+
+/*
+ * Foco visible en todo elemento interactivo (documentacion/DISENO.md, principio de accesibilidad)
+ * — una sola regla acá en vez de agregar focus-visible:ring-* a cada botón/link/select de la app.
+ * :focus-visible (no :focus) para que solo aparezca con navegación por teclado, no en cada click
+ * de mouse. Los inputs de CamposFormulario.tsx ya traen su propio anillo más sutil sobre el borde
+ * y no necesitan este outline genérico encima.
+ */
+a:focus-visible,
+button:focus-visible,
+select:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+  border-radius: 2px;
 }

@@ -33,8 +33,8 @@ export default async function PaginaTeoria() {
       <BarraNavegacion />
       <main className="mx-auto max-w-3xl space-y-10 px-6 py-10">
         <div>
-          <h1 className="text-2xl font-semibold text-neutral-900">Conceptos y bibliografía</h1>
-          <p className="mt-2 text-neutral-600">
+          <h1 className="text-2xl font-semibold text-ink">Conceptos y bibliografía</h1>
+          <p className="mt-2 text-slate">
             El fundamento teórico detrás de por qué el sistema funciona como funciona — para
             entender el porqué, no solo recibir resultados.
           </p>
@@ -45,7 +45,7 @@ export default async function PaginaTeoria() {
             <a
               key={cat.valor}
               href={`#${cat.valor}`}
-              className="rounded-full border border-neutral-300 px-3 py-1 text-neutral-700 hover:border-neutral-900 hover:text-neutral-900"
+              className="rounded-full border border-neutral-300 px-3 py-1 text-slate hover:border-primary hover:text-primary"
             >
               {cat.etiqueta}
             </a>
@@ -56,9 +56,9 @@ export default async function PaginaTeoria() {
           const conceptosDeCategoria = conceptos.filter((c) => c.categoria === cat.valor);
           return (
             <section key={cat.valor} id={cat.valor} className="scroll-mt-20 space-y-4">
-              <h2 className="text-lg font-semibold text-neutral-900">{cat.etiqueta}</h2>
+              <h2 className="text-lg font-semibold text-ink">{cat.etiqueta}</h2>
               {conceptosDeCategoria.length === 0 ? (
-                <p className="text-sm text-neutral-400">
+                <p className="text-sm text-slate-soft">
                   Todavía no hay contenido curado en esta categoría.
                 </p>
               ) : (
@@ -70,14 +70,14 @@ export default async function PaginaTeoria() {
           );
         })}
 
-        <section className="space-y-3 border-t border-neutral-200 pt-8">
-          <h2 className="text-lg font-semibold text-neutral-900">Bibliografía completa</h2>
-          <ul className="space-y-1 text-sm text-neutral-700">
+        <section className="space-y-3 border-t border-border pt-8">
+          <h2 className="text-lg font-semibold text-ink">Bibliografía completa</h2>
+          <ul className="space-y-1 text-sm text-ink">
             {bibliografia.map((ref) => (
               <li key={ref.id}>
                 {ref.titulo}
-                {ref.autor && <span className="text-neutral-500"> — {ref.autor}</span>}
-                {ref.anio && <span className="text-neutral-500"> ({ref.anio})</span>}
+                {ref.autor && <span className="text-slate-soft"> — {ref.autor}</span>}
+                {ref.anio && <span className="text-slate-soft"> ({ref.anio})</span>}
               </li>
             ))}
           </ul>

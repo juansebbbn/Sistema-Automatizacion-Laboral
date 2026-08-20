@@ -199,15 +199,15 @@ export default function AsistenteOnboarding({ perfilInicial }: { perfilInicial: 
 
   if (completado) {
     return (
-      <div className="mx-auto max-w-xl space-y-4 rounded-lg border border-neutral-200 bg-white p-8 text-center shadow-sm">
-        <h2 className="text-xl font-semibold text-neutral-900">Perfil de marca personal completo</h2>
-        <p className="text-neutral-600">
+      <div className="mx-auto max-w-xl space-y-4 rounded-lg border border-border bg-white p-8 text-center shadow-sm">
+        <h2 className="text-xl font-semibold text-ink">Perfil de marca personal completo</h2>
+        <p className="text-slate">
           Este perfil ya se usa como contexto para el resto del sistema. Podés volver acá cuando
           quieras para actualizarlo.
         </p>
         <button
           onClick={() => router.push("/")}
-          className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800"
+          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark"
         >
           Ir al inicio
         </button>
@@ -218,8 +218,8 @@ export default function AsistenteOnboarding({ perfilInicial }: { perfilInicial: 
   return (
     <div className="mx-auto max-w-2xl space-y-8">
       {pasoActual === 1 && (
-        <div className="rounded-lg border-2 border-neutral-900 bg-neutral-50 p-5">
-          <p className="text-sm leading-relaxed text-neutral-800">
+        <div className="rounded-lg border-2 border-primary bg-neutral-50 p-5">
+          <p className="text-sm leading-relaxed text-ink">
             <strong>Esta sección es la base de todo el sistema.</strong> Cada mensaje, cada
             posteo y cada priorización que el sistema genere de acá en adelante se construye a
             partir de lo que respondas ahora. No hay atajos: cuanto más honesto, específico y
@@ -232,10 +232,10 @@ export default function AsistenteOnboarding({ perfilInicial }: { perfilInicial: 
 
       <IndicadorProgreso pasos={5} pasoActual={pasoActual} etiquetas={ETIQUETAS_BLOQUES} />
 
-      <div className="space-y-5 rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
+      <div className="space-y-5 rounded-lg border border-border bg-white p-6 shadow-sm">
         {pasoActual === 1 && (
           <>
-            <h2 className="text-lg font-semibold text-neutral-900">Bloque 1 — Objetivo</h2>
+            <h2 className="text-lg font-semibold text-ink">Bloque 1 — Objetivo</h2>
             <CampoTextoLargo
               etiqueta="¿Cuál es tu objetivo principal ahora mismo?"
               valor={estado.objetivoPrincipal}
@@ -283,7 +283,7 @@ export default function AsistenteOnboarding({ perfilInicial }: { perfilInicial: 
 
         {pasoActual === 2 && (
           <>
-            <h2 className="text-lg font-semibold text-neutral-900">Bloque 2 — Marca personal</h2>
+            <h2 className="text-lg font-semibold text-ink">Bloque 2 — Marca personal</h2>
             <CampoTextoLargo
               etiqueta="En una frase, ¿cómo te gustaría que te describa alguien que ve tu perfil por primera vez?"
               valor={estado.descripcionUnaFrase}
@@ -312,7 +312,7 @@ export default function AsistenteOnboarding({ perfilInicial }: { perfilInicial: 
 
         {pasoActual === 3 && (
           <>
-            <h2 className="text-lg font-semibold text-neutral-900">Bloque 3 — Personalidad y voz auténtica</h2>
+            <h2 className="text-lg font-semibold text-ink">Bloque 3 — Personalidad y voz auténtica</h2>
             <CampoTextoLargo
               etiqueta="¿Qué te distingue de otros profesionales con un perfil técnico similar al tuyo?"
               valor={estado.diferenciador}
@@ -350,7 +350,7 @@ export default function AsistenteOnboarding({ perfilInicial }: { perfilInicial: 
 
         {pasoActual === 4 && (
           <>
-            <h2 className="text-lg font-semibold text-neutral-900">Bloque 4 — Trayectoria y contexto</h2>
+            <h2 className="text-lg font-semibold text-ink">Bloque 4 — Trayectoria y contexto</h2>
             <CampoTextoLargo
               etiqueta="¿Cuál fue tu primer trabajo o proyecto realmente relevante, y qué aprendiste de él?"
               valor={estado.primerTrabajoRelevante}
@@ -372,7 +372,7 @@ export default function AsistenteOnboarding({ perfilInicial }: { perfilInicial: 
 
         {pasoActual === 5 && (
           <>
-            <h2 className="text-lg font-semibold text-neutral-900">Bloque 5 — Ritmo y formato</h2>
+            <h2 className="text-lg font-semibold text-ink">Bloque 5 — Ritmo y formato</h2>
             <CampoTexto
               etiqueta="¿Cuántas veces por semana te gustaría postear, de forma realista?"
               valor={estado.frecuenciaPosteoSemanal}
@@ -395,14 +395,14 @@ export default function AsistenteOnboarding({ perfilInicial }: { perfilInicial: 
           <button
             onClick={() => setPasoActual((p) => Math.max(1, p - 1))}
             disabled={pasoActual === 1 || guardando}
-            className="text-sm text-neutral-500 hover:text-neutral-900 disabled:opacity-0"
+            className="text-sm text-slate-soft hover:text-ink disabled:opacity-0"
           >
             Volver
           </button>
           <button
             onClick={guardarYAvanzar}
             disabled={guardando || (pasoActual === 1 && estado.objetivoPrincipal.trim() === "")}
-            className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
+            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50"
           >
             {guardando ? "Guardando..." : pasoActual === 5 ? "Finalizar" : "Guardar y continuar"}
           </button>

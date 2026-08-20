@@ -22,8 +22,8 @@ export default async function PaginaNetworking() {
       <BarraNavegacion />
       <main className="mx-auto max-w-3xl space-y-8 px-6 py-10">
         <div>
-          <h1 className="text-2xl font-semibold text-neutral-900">Networking</h1>
-          <p className="mt-2 text-neutral-600">
+          <h1 className="text-2xl font-semibold text-ink">Networking</h1>
+          <p className="mt-2 text-slate">
             Importá tus conexiones de LinkedIn para armar el tracker — nunca se buscan contactos
             por cuenta propia, todo sale de lo que vos subís.
           </p>
@@ -32,12 +32,12 @@ export default async function PaginaNetworking() {
         <FormularioImportarCsv />
 
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-neutral-900">Contactos ({contactos.length})</h2>
+          <h2 className="text-lg font-semibold text-ink">Contactos ({contactos.length})</h2>
           <TablaContactos contactos={contactos} />
         </section>
 
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-neutral-900">Guía de búsqueda asistida</h2>
+          <h2 className="text-lg font-semibold text-ink">Guía de búsqueda asistida</h2>
           <FormularioGuiaBusqueda />
         </section>
       </main>

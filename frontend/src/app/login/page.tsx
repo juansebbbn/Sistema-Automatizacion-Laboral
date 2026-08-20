@@ -12,7 +12,7 @@ function AvisoSesionVencida() {
   const sesionVencida = useSearchParams().get("motivo") === "sesion_vencida";
   if (!sesionVencida) return null;
   return (
-    <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">
+    <p className="rounded-md bg-amber-tint px-3 py-2 text-sm text-amber">
       Tu sesión venció o ya no es válida — iniciá sesión de nuevo.
     </p>
   );
@@ -51,16 +51,16 @@ export default function PaginaLogin() {
     <main className="flex min-h-screen flex-col items-center justify-center bg-neutral-50 px-4">
       <form
         onSubmit={manejarEnvio}
-        className="w-full max-w-sm space-y-4 rounded-lg border border-neutral-200 bg-white p-8 shadow-sm"
+        className="w-full max-w-sm space-y-4 rounded-lg border border-border bg-white p-8 shadow-sm"
       >
-        <h1 className="text-xl font-semibold text-neutral-900">Iniciar sesión</h1>
+        <h1 className="text-xl font-semibold text-ink">Iniciar sesión</h1>
 
         <Suspense fallback={null}>
           <AvisoSesionVencida />
         </Suspense>
 
         <div className="space-y-1">
-          <label htmlFor="email" className="block text-sm font-medium text-neutral-700">
+          <label htmlFor="email" className="block text-sm font-medium text-ink">
             Email
           </label>
           <input
@@ -69,12 +69,12 @@ export default function PaginaLogin() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-500 focus:outline-none"
+            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
         </div>
 
         <div className="space-y-1">
-          <label htmlFor="password" className="block text-sm font-medium text-neutral-700">
+          <label htmlFor="password" className="block text-sm font-medium text-ink">
             Contraseña
           </label>
           <input
@@ -83,7 +83,7 @@ export default function PaginaLogin() {
             required
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-500 focus:outline-none"
+            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
         </div>
 
@@ -92,14 +92,14 @@ export default function PaginaLogin() {
         <button
           type="submit"
           disabled={cargando}
-          className="w-full rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
+          className="w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50"
         >
           {cargando ? "Ingresando..." : "Ingresar"}
         </button>
 
-        <p className="text-center text-sm text-neutral-600">
+        <p className="text-center text-sm text-slate">
           ¿Todavía no tenés cuenta?{" "}
-          <Link href="/registro" className="font-medium text-neutral-900 hover:underline">
+          <Link href="/registro" className="font-medium text-ink hover:underline">
             Crear cuenta
           </Link>
         </p>

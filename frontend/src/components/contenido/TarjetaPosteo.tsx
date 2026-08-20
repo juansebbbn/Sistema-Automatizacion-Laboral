@@ -5,9 +5,9 @@ import { useRouter } from "next/navigation";
 import type { PosteoGenerado } from "@/lib/tipos";
 
 const ESTILOS_ESTADO: Record<string, string> = {
-  generado: "bg-neutral-100 text-neutral-700",
+  generado: "bg-neutral-100 text-ink",
   usado: "bg-green-100 text-green-800",
-  descartado: "bg-neutral-100 text-neutral-400 line-through decoration-1",
+  descartado: "bg-neutral-100 text-slate-soft line-through decoration-1",
 };
 
 // Tarjeta de un resultado generado, con los botones de feedback que alimentan la biblioteca de
@@ -32,9 +32,9 @@ export default function TarjetaPosteo({ posteo }: { posteo: PosteoGenerado }) {
   }
 
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+    <div className="rounded-lg border border-border bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-medium uppercase tracking-wide text-neutral-500">
+        <span className="text-xs font-medium uppercase tracking-wide text-slate-soft">
           {posteo.formato.replace(/_/g, " ")}
         </span>
         <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${ESTILOS_ESTADO[estadoActual]}`}>
@@ -42,12 +42,12 @@ export default function TarjetaPosteo({ posteo }: { posteo: PosteoGenerado }) {
         </span>
       </div>
 
-      <p className="mt-3 whitespace-pre-wrap text-sm text-neutral-900">{posteo.contenidoGenerado}</p>
+      <p className="mt-3 whitespace-pre-wrap text-sm text-ink">{posteo.contenidoGenerado}</p>
 
       {posteo.guiaVisualGenerada && (
-        <div className="mt-3 rounded-md border border-neutral-200 bg-neutral-50 p-3">
-          <p className="text-xs font-medium text-neutral-500">Guía visual</p>
-          <p className="mt-1 text-sm text-neutral-700">{posteo.guiaVisualGenerada}</p>
+        <div className="mt-3 rounded-md border border-border bg-neutral-50 p-3">
+          <p className="text-xs font-medium text-slate-soft">Guía visual</p>
+          <p className="mt-1 text-sm text-ink">{posteo.guiaVisualGenerada}</p>
         </div>
       )}
 
@@ -62,14 +62,14 @@ export default function TarjetaPosteo({ posteo }: { posteo: PosteoGenerado }) {
           <button
             onClick={() => marcarComo("usado")}
             disabled={actualizando}
-            className="rounded-md bg-neutral-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
+            className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white hover:bg-primary-dark disabled:opacity-50"
           >
             Me gustó / lo usé
           </button>
           <button
             onClick={() => marcarComo("descartado")}
             disabled={actualizando}
-            className="rounded-md border border-neutral-300 px-3 py-1.5 text-xs font-medium text-neutral-700 hover:border-neutral-900 disabled:opacity-50"
+            className="rounded-md border border-primary px-3 py-1.5 text-xs font-medium text-primary hover:bg-primary-tint disabled:opacity-50"
           >
             Descartar
           </button>

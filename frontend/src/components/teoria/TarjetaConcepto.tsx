@@ -9,14 +9,14 @@ export default function TarjetaConcepto({ concepto }: { concepto: ConceptoTeoric
   const [expandido, setExpandido] = useState(false);
 
   return (
-    <article className="rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
-      <h3 className="text-base font-semibold text-neutral-900">{concepto.titulo}</h3>
-      <p className="mt-1 text-sm text-neutral-600">{concepto.resumen}</p>
+    <article className="rounded-lg border border-border bg-white p-5 shadow-sm">
+      <h3 className="text-base font-semibold text-ink">{concepto.titulo}</h3>
+      <p className="mt-1 text-sm text-slate">{concepto.resumen}</p>
 
       {(concepto.contenidoExtendido || concepto.bibliografia.length > 0) && (
         <button
           onClick={() => setExpandido((v) => !v)}
-          className="mt-3 text-sm font-medium text-neutral-900 underline underline-offset-2"
+          className="mt-3 text-sm font-medium text-primary underline underline-offset-2"
         >
           {expandido ? "Ver menos" : "Ver más"}
         </button>
@@ -25,29 +25,29 @@ export default function TarjetaConcepto({ concepto }: { concepto: ConceptoTeoric
       {expandido && (
         <div className="mt-4 space-y-4 border-t border-neutral-100 pt-4">
           {concepto.contenidoExtendido && (
-            <p className="text-sm leading-relaxed text-neutral-700">{concepto.contenidoExtendido}</p>
+            <p className="text-sm leading-relaxed text-ink">{concepto.contenidoExtendido}</p>
           )}
 
           {concepto.bibliografia.length > 0 && (
             <div>
-              <h4 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+              <h4 className="text-xs font-semibold uppercase tracking-wide text-slate-soft">
                 Bibliografía relacionada
               </h4>
               <ul className="mt-2 space-y-2">
                 {concepto.bibliografia.map((ref) => (
-                  <li key={ref.id} className="text-sm text-neutral-700">
+                  <li key={ref.id} className="text-sm text-ink">
                     <span className="font-medium">{ref.titulo}</span>
-                    {ref.autor && <span className="text-neutral-500"> — {ref.autor}</span>}
-                    {ref.anio && <span className="text-neutral-500"> ({ref.anio})</span>}
+                    {ref.autor && <span className="text-slate-soft"> — {ref.autor}</span>}
+                    {ref.anio && <span className="text-slate-soft"> ({ref.anio})</span>}
                     {ref.descripcionBreve && (
-                      <p className="text-xs text-neutral-500">{ref.descripcionBreve}</p>
+                      <p className="text-xs text-slate-soft">{ref.descripcionBreve}</p>
                     )}
                     {ref.url && (
                       <a
                         href={ref.url}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-xs text-neutral-900 underline"
+                        className="text-xs text-primary underline"
                       >
                         Ver fuente
                       </a>

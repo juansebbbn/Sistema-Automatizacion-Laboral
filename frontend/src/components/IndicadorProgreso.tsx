@@ -19,15 +19,15 @@ function estadoDePaso(numeroPaso: number, pasoActual: number): EstadoPaso {
 }
 
 const ESTILOS_CIRCULO: Record<EstadoPaso, string> = {
-  pendiente: "border-neutral-300 bg-white text-neutral-400",
-  activo: "border-neutral-900 bg-neutral-900 text-white",
-  completado: "border-neutral-900 bg-neutral-900 text-white",
+  pendiente: "border-neutral-300 bg-white text-slate-soft",
+  activo: "border-primary bg-primary text-white",
+  completado: "border-primary bg-primary text-white",
 };
 
 const ESTILOS_LINEA: Record<EstadoPaso, string> = {
   pendiente: "bg-neutral-200",
   activo: "bg-neutral-200",
-  completado: "bg-neutral-900",
+  completado: "bg-primary",
 };
 
 export default function IndicadorProgreso({ pasos, pasoActual, etiquetas }: Props) {
@@ -43,7 +43,7 @@ export default function IndicadorProgreso({ pasos, pasoActual, etiquetas }: Prop
           <li key={numeroPaso} className="flex flex-1 flex-col items-center last:flex-none">
             <div className="flex w-full items-center">
               <div
-                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 text-sm font-medium ${ESTILOS_CIRCULO[estado]}`}
+                className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-2 font-data text-sm font-medium ${ESTILOS_CIRCULO[estado]}`}
                 aria-current={estado === "activo" ? "step" : undefined}
               >
                 {estado === "completado" ? "✓" : numeroPaso}
@@ -55,7 +55,7 @@ export default function IndicadorProgreso({ pasos, pasoActual, etiquetas }: Prop
             {etiquetas?.[indice] && (
               <span
                 className={`mt-2 max-w-[6rem] text-center text-xs ${
-                  estado === "pendiente" ? "text-neutral-400" : "text-neutral-800"
+                  estado === "pendiente" ? "text-slate-soft" : "text-ink"
                 }`}
               >
                 {etiquetas[indice]}

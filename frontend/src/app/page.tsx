@@ -93,20 +93,20 @@ export default async function PaginaInicio() {
       <BarraNavegacion />
       <main className="mx-auto max-w-4xl space-y-8 px-6 py-10">
         <div>
-          <h1 className="text-2xl font-semibold text-neutral-900">
+          <h1 className="text-2xl font-semibold text-ink">
             {perfil?.objetivoPrincipal ? "Qué seguimos hoy" : "Bienvenido/a"}
           </h1>
-          <p className="mt-1 text-neutral-600">
+          <p className="mt-1 text-slate">
             {perfil?.objetivoPrincipal
               ? perfil.objetivoPrincipal
               : "Empezá completando tu perfil de marca personal — de ahí sale todo lo demás."}
           </p>
         </div>
 
-        <section className="rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
+        <section className="rounded-lg border border-border bg-white p-6 shadow-sm">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-sm font-semibold text-neutral-900">Onboarding de marca personal</h2>
-            <Link href="/onboarding" className="text-sm font-medium text-neutral-900 hover:underline">
+            <h2 className="text-sm font-semibold text-ink">Onboarding de marca personal</h2>
+            <Link href="/onboarding" className="text-sm font-medium text-primary hover:underline">
               {perfil ? (perfil.bloquesCompletados >= 5 ? "Revisar" : "Continuar") : "Empezar"} →
             </Link>
           </div>
@@ -120,19 +120,19 @@ export default async function PaginaInicio() {
         </section>
 
         <section>
-          <h2 className="mb-3 text-sm font-semibold text-neutral-900">Módulos</h2>
+          <h2 className="mb-3 text-sm font-semibold text-ink">Módulos</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             {modulos.map((modulo) => (
               <Link
                 key={modulo.href}
                 href={modulo.href}
-                className="flex flex-col justify-between rounded-lg border border-neutral-200 bg-white p-5 shadow-sm transition-colors hover:border-neutral-400"
+                className="flex flex-col justify-between rounded-lg border border-border bg-white p-5 shadow-sm transition-colors hover:border-primary/40 hover:shadow-md"
               >
                 <div>
-                  <h3 className="font-medium text-neutral-900">{modulo.titulo}</h3>
-                  <p className="mt-1 text-sm text-neutral-600">{modulo.descripcion}</p>
+                  <h3 className="font-medium text-ink">{modulo.titulo}</h3>
+                  <p className="mt-1 text-sm text-slate">{modulo.descripcion}</p>
                 </div>
-                {modulo.stat && <p className="mt-4 text-xs font-medium text-neutral-500">{modulo.stat}</p>}
+                {modulo.stat && <p className="mt-4 font-data text-xs tabular-nums text-slate-soft">{modulo.stat}</p>}
               </Link>
             ))}
           </div>

@@ -8,14 +8,14 @@ function formatearFecha(iso: string): string {
 // sección 7.3) — acá se listan todas, más reciente primero, para ver cómo fue mejorando el perfil.
 export default function ListaHistorialAuditorias({ historial }: { historial: AuditoriaRespuesta[] }) {
   if (historial.length === 0) {
-    return <p className="text-sm text-neutral-400">Todavía no evaluaste ningún campo.</p>;
+    return <p className="text-sm text-slate-soft">Todavía no evaluaste ningún campo.</p>;
   }
 
   return (
     <ul className="space-y-3">
       {historial.map((auditoria) => (
-        <li key={auditoria.id} className="rounded-lg border border-neutral-200 bg-white p-4">
-          <div className="flex items-center justify-between text-xs text-neutral-500">
+        <li key={auditoria.id} className="rounded-lg border border-border bg-white p-4">
+          <div className="flex items-center justify-between text-xs text-slate-soft">
             <span>
               {auditoria.plataforma} · {auditoria.campo}
             </span>
@@ -28,7 +28,7 @@ export default function ListaHistorialAuditorias({ historial }: { historial: Aud
           >
             {auditoria.estado === "ok" ? "Estaba bien" : "Ajuste sugerido"}
           </p>
-          {auditoria.comentario && <p className="mt-1 text-sm text-neutral-600">{auditoria.comentario}</p>}
+          {auditoria.comentario && <p className="mt-1 text-sm text-slate">{auditoria.comentario}</p>}
         </li>
       ))}
     </ul>

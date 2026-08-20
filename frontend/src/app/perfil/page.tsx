@@ -22,8 +22,8 @@ export default async function PaginaAuditorPerfil() {
       <BarraNavegacion />
       <main className="mx-auto max-w-2xl space-y-10 px-6 py-10">
         <div>
-          <h1 className="text-2xl font-semibold text-neutral-900">Auditor de perfil</h1>
-          <p className="mt-2 text-neutral-600">
+          <h1 className="text-2xl font-semibold text-ink">Auditor de perfil</h1>
+          <p className="mt-2 text-slate">
             Elegí la plataforma y el campo, pegá lo que tenés hoy, y recibí una evaluación con
             sugerencia lista para pegar — vos decidís si la aplicás. Repetible en cualquier
             momento: cada corrida queda en el historial de abajo.
@@ -33,7 +33,7 @@ export default async function PaginaAuditorPerfil() {
         <FormularioAuditoria />
 
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-neutral-900">Historial</h2>
+          <h2 className="text-lg font-semibold text-ink">Historial</h2>
           <ListaHistorialAuditorias historial={historial} />
         </section>
       </main>

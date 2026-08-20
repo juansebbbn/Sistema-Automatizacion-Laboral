@@ -81,10 +81,10 @@ export default function FormularioAuditoria() {
 
   return (
     <div className="space-y-4">
-      <form onSubmit={enviar} className="space-y-4 rounded-lg border border-neutral-200 bg-white p-6 shadow-sm">
+      <form onSubmit={enviar} className="space-y-4 rounded-lg border border-border bg-white p-6 shadow-sm">
         <div className="grid grid-cols-2 gap-4">
           <div className="space-y-1">
-            <label className="block text-sm font-medium text-neutral-700">Plataforma</label>
+            <label className="block text-sm font-medium text-ink">Plataforma</label>
             <select
               value={plataforma}
               onChange={(e) => cambiarPlataforma(e.target.value)}
@@ -98,7 +98,7 @@ export default function FormularioAuditoria() {
             </select>
           </div>
           <div className="space-y-1">
-            <label className="block text-sm font-medium text-neutral-700">Campo</label>
+            <label className="block text-sm font-medium text-ink">Campo</label>
             <select
               value={campo}
               onChange={(e) => setCampo(e.target.value)}
@@ -114,10 +114,10 @@ export default function FormularioAuditoria() {
         </div>
 
         <div className="space-y-1">
-          <label className="block text-sm font-medium text-neutral-700">
+          <label className="block text-sm font-medium text-ink">
             Contenido actual de este campo
           </label>
-          <p className="text-xs text-neutral-500">
+          <p className="text-xs text-slate-soft">
             Pegá lo que tenés hoy en ese campo — cuanto más fiel a lo real, mejor la sugerencia.
           </p>
           <textarea
@@ -133,7 +133,7 @@ export default function FormularioAuditoria() {
         <button
           type="submit"
           disabled={enviando}
-          className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
+          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50"
         >
           {enviando ? "Evaluando..." : "Evaluar campo"}
         </button>
@@ -142,17 +142,17 @@ export default function FormularioAuditoria() {
       {resultado && (
         <div
           className={`rounded-lg border p-5 ${
-            resultado.estado === "ok" ? "border-green-200 bg-green-50" : "border-amber-200 bg-amber-50"
+            resultado.estado === "ok" ? "border-success/25 bg-success-tint" : "border-amber/25 bg-amber-tint"
           }`}
         >
-          <p className="text-sm font-semibold text-neutral-900">
+          <p className="text-sm font-semibold text-ink">
             {resultado.estado === "ok" ? "✓ Está bien así" : "Ajuste sugerido"}
           </p>
-          {resultado.comentario && <p className="mt-1 text-sm text-neutral-700">{resultado.comentario}</p>}
+          {resultado.comentario && <p className="mt-1 text-sm text-ink">{resultado.comentario}</p>}
           {resultado.sugerencia && (
-            <div className="mt-3 rounded-md border border-neutral-200 bg-white p-3">
-              <p className="text-xs font-medium text-neutral-500">Sugerencia lista para pegar</p>
-              <p className="mt-1 whitespace-pre-wrap text-sm text-neutral-900">{resultado.sugerencia}</p>
+            <div className="mt-3 rounded-md border border-border bg-white p-3">
+              <p className="text-xs font-medium text-slate-soft">Sugerencia lista para pegar</p>
+              <p className="mt-1 whitespace-pre-wrap text-sm text-ink">{resultado.sugerencia}</p>
             </div>
           )}
         </div>

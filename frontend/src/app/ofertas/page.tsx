@@ -66,22 +66,22 @@ export default async function PaginaOfertas({
       <main className="mx-auto max-w-3xl space-y-8 px-6 py-10">
         <div className="flex items-center justify-between">
           <div>
-            <h1 className="text-2xl font-semibold text-neutral-900">Ofertas</h1>
-            <p className="mt-1 text-neutral-600">
+            <h1 className="text-2xl font-semibold text-ink">Ofertas</h1>
+            <p className="mt-1 text-slate">
               Rankeadas según tu perfil de marca personal — sin mostrar de qué fuente técnica
               vino cada una.
             </p>
           </div>
-          <Link href="/ofertas/candidaturas" className="text-sm text-neutral-700 underline">
+          <Link href="/ofertas/candidaturas" className="text-sm text-primary underline">
             Ver candidaturas →
           </Link>
         </div>
 
         <PanelKeywords keywords={keywords} />
 
-        <form method="get" className="flex flex-wrap gap-3 rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
+        <form method="get" className="flex flex-wrap gap-3 rounded-lg border border-border bg-white p-4 shadow-sm">
           <div className="space-y-1">
-            <label className="block text-xs font-medium text-neutral-700">Región</label>
+            <label className="block text-xs font-medium text-ink">Región</label>
             <select name="region" defaultValue={region ?? ""} className="rounded-md border border-neutral-300 px-2 py-1.5 text-sm">
               {REGIONES.map((r) => (
                 <option key={r.valor} value={r.valor}>
@@ -91,11 +91,11 @@ export default async function PaginaOfertas({
             </select>
           </div>
           <div className="space-y-1">
-            <label className="block text-xs font-medium text-neutral-700">País</label>
+            <label className="block text-xs font-medium text-ink">País</label>
             <input name="pais" defaultValue={pais ?? ""} placeholder="Ej: AR" className="rounded-md border border-neutral-300 px-2 py-1.5 text-sm" />
           </div>
           <div className="space-y-1">
-            <label className="block text-xs font-medium text-neutral-700">Plataforma de origen</label>
+            <label className="block text-xs font-medium text-ink">Plataforma de origen</label>
             <select name="plataformaOrigen" defaultValue={plataformaOrigen ?? ""} className="rounded-md border border-neutral-300 px-2 py-1.5 text-sm">
               {PLATAFORMAS.map((p) => (
                 <option key={p.valor} value={p.valor}>
@@ -104,13 +104,13 @@ export default async function PaginaOfertas({
               ))}
             </select>
           </div>
-          <button type="submit" className="self-end rounded-md bg-neutral-900 px-4 py-1.5 text-sm font-medium text-white hover:bg-neutral-800">
+          <button type="submit" className="self-end rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white hover:bg-primary-dark">
             Filtrar
           </button>
         </form>
 
         {soloUnaPlataforma && (
-          <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          <p className="rounded-md bg-amber-tint px-3 py-2 text-xs text-amber">
             Cobertura parcial: este filtro solo puede mostrar lo que las fuentes agregadoras
             lograron identificar como originado en esa plataforma — no es una búsqueda
             exhaustiva dentro de ella (documentacion/RESEARCH.md sección 6.9).
@@ -118,11 +118,11 @@ export default async function PaginaOfertas({
         )}
 
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-neutral-900">Resultados ({ofertas.length})</h2>
+          <h2 className="text-lg font-semibold text-ink">Resultados ({ofertas.length})</h2>
           {keywords.filter((k) => k.activa).length === 0 ? (
-            <p className="text-sm text-neutral-400">Generá tus keywords arriba para empezar a buscar.</p>
+            <p className="text-sm text-slate-soft">Generá tus keywords arriba para empezar a buscar.</p>
           ) : ofertas.length === 0 ? (
-            <p className="text-sm text-neutral-400">Sin resultados para estos filtros todavía.</p>
+            <p className="text-sm text-slate-soft">Sin resultados para estos filtros todavía.</p>
           ) : (
             <div className="space-y-3">
               {ofertas.map((oferta) => (

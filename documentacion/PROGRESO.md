@@ -408,3 +408,63 @@
 
 **Bloqueos o dudas (si aplica):**
 - Ninguno.
+
+---
+
+## [20/08/2026] — Rediseño de identidad visual "Azul Trayectoria"
+
+**Hecho:**
+- Pedido de `CAMBIOS.md`: refactorizar la UI con estética inspirada en LinkedIn (profesional,
+  orientada a datos y relaciones profesionales) sin copiar sus componentes literalmente. Se
+  presentó primero un plan de diseño como artefacto visual (paleta con swatches reales, tipografía
+  renderizada en vivo, mockup de nav+card) para aprobación antes de tocar código — el usuario lo
+  aprobó tal cual.
+- **Fundación de tokens:**
+  - `frontend/src/app/layout.tsx`: se reemplazan las fuentes Geist Sans/Mono del boilerplate por
+    tres roles tipográficos vía `next/font/google` — **Libre Franklin** (600–800, `--font-display`)
+    para títulos/nombres, **IBM Plex Sans** (400–500, `--font-body`) para cuerpo/formularios,
+    **IBM Plex Mono** (500–600, `--font-data`) para cifras (scores, fechas, contadores).
+  - `frontend/src/app/globals.css`: paleta de 6 colores + 4 tokens de estado vía `@theme inline`
+    (genera las utilidades `bg-primary`, `text-ink`, `border-border`, etc.), `h1/h2/h3` fijados a
+    `--font-display` globalmente (una sola regla en vez de repetir la clase en cada componente),
+    y una regla `:focus-visible` global para foco visible en todo `a`/`button`/`select` sin tener
+    que agregar `focus-visible:ring-*` en cada archivo.
+  - `documentacion/DISENO.md` (nuevo): la referencia completa de la paleta, tipografía y
+    componentes — el pedido explícito del usuario fue dejar esto documentado en un `.md` aparte.
+- **Componentes nuevos:** `components/Avatar.tsx` (círculo con iniciales sobre `primary-tint` —
+  los contactos vienen del `Connections.csv` de LinkedIn, que no trae fotos) y `components/Badge.tsx`
+  (pill de estado con tono `success`/`warning`/`neutral`, deliberadamente separado del azul de
+  marca). Aplicados en `TablaContactos`, `FichaContacto` (prioridad de contacto) y
+  `FichaCandidatura` (estado de la candidatura).
+- **Refactor del resto de la UI:** reemplazo sistemático de `bg-neutral-900`/`text-neutral-*` por
+  los tokens nuevos en los ~30 archivos de `frontend/src` (nav, botones, links, cards, badges,
+  banners de resultado del auditor). Botones outline pasan de "borde gris que se pone azul al
+  hover" a un outline real (`border-primary text-primary`) visible siempre. Links pasan de negro/
+  gris a `text-primary` (el azul es el color de acción, nunca el negro). `BarraNavegacion` suma
+  una marca (`marca·personal`, en Libre Franklin) que antes no existía.
+- **Verificado:** `tsc`/`eslint`/`next build` limpios (24 rutas). Regresión visual completa con
+  Playwright contra las 8 páginas principales + menú mobile, sin errores de consola, comparando
+  contra el mockup aprobado — nav activa en azul, botones filled/outline correctos, badges y
+  avatares renderizando en Networking, tipografía Libre Franklin/Plex Sans/Plex Mono cargando.
+
+**Decisiones técnicas tomadas:**
+- **Semántico separado del acento:** los badges de estado (`Badge.tsx`) nunca usan `primary` —
+  usar el azul de marca como color de "activo/conectado" mezclaría identidad visual con estado
+  del dato, sacándole significado a los dos (documentado también en `DISENO.md`).
+- **`:focus-visible` global en vez de clases por componente:** con ~30 archivos y decenas de
+  botones/links, agregar `focus-visible:ring-*` a cada uno hubiese sido repetitivo y fácil de
+  olvidar en componentes futuros — una sola regla CSS cubre todo el árbol automáticamente.
+- **Avatares con iniciales, no un placeholder de imagen:** los contactos de networking se cargan
+  desde el CSV de conexiones de LinkedIn, que no incluye fotos — un placeholder de imagen hubiese
+  sido decoración sin datos reales detrás; iniciales sobre la tinta del acento sí usa un dato real
+  (nombre/apellido) que ya existe.
+
+**Pendiente / próximos pasos:**
+- El rediseño cubre navegación, botones, links, badges y avatares en los módulos con más
+  interacción (networking, candidaturas, ofertas, contenido, auditor). No se tocó el detalle fino
+  de cada tabla/formulario más allá de los tokens de color — si en una sesión futura se agregan
+  tablas nuevas con estado, usar `Badge.tsx`/`Avatar.tsx` en vez de estilos sueltos.
+- Backend y frontend quedaron corriendo al cierre de esta sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.

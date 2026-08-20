@@ -3,9 +3,9 @@
 // Primitivas de formulario genéricas, sin lógica de negocio de ningún módulo en particular —
 // las usan el wizard de onboarding (SPEC.md sección 6.2) y el generador de contenido (sección 8.4).
 
-const CLASE_LABEL = "block text-sm font-medium text-neutral-700";
+const CLASE_LABEL = "block text-sm font-medium text-ink";
 const CLASE_INPUT =
-  "w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-500 focus:outline-none";
+  "w-full rounded-md border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20";
 
 interface PropsCampoTexto {
   etiqueta: string;
@@ -19,7 +19,7 @@ export function CampoTexto({ etiqueta, valor, onCambio, placeholder, ayuda }: Pr
   return (
     <div className="space-y-1">
       <label className={CLASE_LABEL}>{etiqueta}</label>
-      {ayuda && <p className="text-xs text-neutral-500">{ayuda}</p>}
+      {ayuda && <p className="text-xs text-slate-soft">{ayuda}</p>}
       <input
         type="text"
         value={valor}
@@ -39,7 +39,7 @@ export function CampoTextoLargo({ etiqueta, valor, onCambio, placeholder, ayuda,
   return (
     <div className="space-y-1">
       <label className={CLASE_LABEL}>{etiqueta}</label>
-      {ayuda && <p className="text-xs text-neutral-500">{ayuda}</p>}
+      {ayuda && <p className="text-xs text-slate-soft">{ayuda}</p>}
       <textarea
         value={valor}
         onChange={(e) => onCambio(e.target.value)}
@@ -64,7 +64,7 @@ export function CampoLista({ etiqueta, valores, onCambio, placeholder, ayuda }: 
   return (
     <div className="space-y-1">
       <label className={CLASE_LABEL}>{etiqueta}</label>
-      <p className="text-xs text-neutral-500">{ayuda ?? "Separá cada ítem con una coma."}</p>
+      <p className="text-xs text-slate-soft">{ayuda ?? "Separá cada ítem con una coma."}</p>
       <input
         type="text"
         value={valores.join(", ")}
@@ -126,12 +126,12 @@ export function CampoCheckboxGroup({ etiqueta, seleccionados, onCambio, opciones
   return (
     <div className="space-y-1">
       <label className={CLASE_LABEL}>{etiqueta}</label>
-      {ayuda && <p className="text-xs text-neutral-500">{ayuda}</p>}
+      {ayuda && <p className="text-xs text-slate-soft">{ayuda}</p>}
       <div className="flex flex-wrap gap-3 pt-1">
         {opciones.map((opcion) => (
           <label
             key={opcion.valor}
-            className="flex items-center gap-2 rounded-md border border-neutral-300 px-3 py-1.5 text-sm has-[:checked]:border-neutral-900 has-[:checked]:bg-neutral-900 has-[:checked]:text-white"
+            className="flex items-center gap-2 rounded-md border border-neutral-300 px-3 py-1.5 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/30"
           >
             <input
               type="checkbox"

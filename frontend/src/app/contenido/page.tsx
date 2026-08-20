@@ -26,8 +26,8 @@ export default async function PaginaContenido() {
       <BarraNavegacion />
       <main className="mx-auto max-w-2xl space-y-10 px-6 py-10">
         <div>
-          <h1 className="text-2xl font-semibold text-neutral-900">Generador de contenido</h1>
-          <p className="mt-2 text-neutral-600">
+          <h1 className="text-2xl font-semibold text-ink">Generador de contenido</h1>
+          <p className="mt-2 text-slate">
             Elegí el tema y uno o más formatos — cada resultado pasa por un chequeo de calidad
             antes de mostrarse. Marcá los que usaste como &quot;me gustó&quot; para que el
             sistema aprenda de tu contenido real con el tiempo.
@@ -37,9 +37,9 @@ export default async function PaginaContenido() {
         <FormularioGeneracion formatos={formatos} />
 
         <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-neutral-900">Historial</h2>
+          <h2 className="text-lg font-semibold text-ink">Historial</h2>
           {historial.length === 0 ? (
-            <p className="text-sm text-neutral-400">Todavía no generaste contenido.</p>
+            <p className="text-sm text-slate-soft">Todavía no generaste contenido.</p>
           ) : (
             <div className="space-y-3">
               {historial.map((posteo) => (

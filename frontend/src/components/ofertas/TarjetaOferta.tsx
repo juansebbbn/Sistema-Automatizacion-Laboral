@@ -29,36 +29,36 @@ export default function TarjetaOferta({ oferta }: { oferta: OfertaResultado }) {
   }
 
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white p-4 shadow-sm">
+    <div className="rounded-lg border border-border bg-white p-4 shadow-sm">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="font-medium text-neutral-900">{oferta.puesto ?? "Puesto sin especificar"}</p>
-          <p className="text-sm text-neutral-600">{oferta.empresa ?? "Empresa sin especificar"}</p>
-          <p className="mt-1 text-xs text-neutral-500">
+          <p className="font-medium text-ink">{oferta.puesto ?? "Puesto sin especificar"}</p>
+          <p className="text-sm text-slate">{oferta.empresa ?? "Empresa sin especificar"}</p>
+          <p className="mt-1 text-xs text-slate-soft">
             {oferta.plataformaOrigen && <span className="capitalize">{oferta.plataformaOrigen}</span>}
             {oferta.modalidad && ` · ${oferta.modalidad}`}
             {oferta.pais && ` · ${oferta.pais}`}
           </p>
         </div>
-        <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-1 text-xs font-medium text-neutral-700">
+        <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-1 text-xs font-medium text-ink">
           {oferta.scoreCompatibilidad}
         </span>
       </div>
 
       {oferta.descripcion && (
-        <p className="mt-2 line-clamp-3 text-sm text-neutral-600">{oferta.descripcion}</p>
+        <p className="mt-2 line-clamp-3 text-sm text-slate">{oferta.descripcion}</p>
       )}
 
       <div className="mt-3 flex items-center gap-3">
         {oferta.urlOferta && (
-          <a href={oferta.urlOferta} target="_blank" rel="noreferrer" className="text-xs text-neutral-900 underline">
+          <a href={oferta.urlOferta} target="_blank" rel="noreferrer" className="text-xs text-primary underline">
             Ver oferta original
           </a>
         )}
         <button
           onClick={guardarComoCandidatura}
           disabled={guardando || guardada}
-          className="rounded-md bg-neutral-900 px-3 py-1 text-xs font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
+          className="rounded-md bg-primary px-3 py-1 text-xs font-medium text-white hover:bg-primary-dark disabled:opacity-50"
         >
           {guardada ? "Guardada ✓" : guardando ? "Guardando..." : "Guardar como candidatura"}
         </button>

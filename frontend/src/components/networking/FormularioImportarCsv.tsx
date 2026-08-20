@@ -40,10 +40,10 @@ export default function FormularioImportarCsv() {
   }
 
   return (
-    <form onSubmit={subir} className="space-y-3 rounded-lg border border-neutral-200 bg-white p-5 shadow-sm">
+    <form onSubmit={subir} className="space-y-3 rounded-lg border border-border bg-white p-5 shadow-sm">
       <div>
-        <label className="block text-sm font-medium text-neutral-700">Connections.csv de LinkedIn</label>
-        <p className="text-xs text-neutral-500">
+        <label className="block text-sm font-medium text-ink">Connections.csv de LinkedIn</label>
+        <p className="text-xs text-slate-soft">
           Configuración y privacidad → Privacidad de datos → &quot;Obtener una copia de tus
           datos&quot; → Conexiones. LinkedIn te lo manda por email.
         </p>
@@ -60,7 +60,7 @@ export default function FormularioImportarCsv() {
       <button
         type="submit"
         disabled={subiendo}
-        className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
+        className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50"
       >
         {subiendo ? "Importando..." : "Importar"}
       </button>

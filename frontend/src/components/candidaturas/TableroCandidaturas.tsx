@@ -15,7 +15,7 @@ const ESTADOS: { valor: string; etiqueta: string }[] = [
 // Tablero tipo kanban por estado (documentacion/SPEC.md sección 9.7, "vista sugerida").
 export default function TableroCandidaturas({ candidaturas }: { candidaturas: Candidatura[] }) {
   if (candidaturas.length === 0) {
-    return <p className="text-sm text-neutral-400">Todavía no guardaste ninguna candidatura.</p>;
+    return <p className="text-sm text-slate-soft">Todavía no guardaste ninguna candidatura.</p>;
   }
 
   return (
@@ -26,7 +26,7 @@ export default function TableroCandidaturas({ candidaturas }: { candidaturas: Ca
 
         return (
           <div key={estado.valor} className="space-y-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-neutral-500">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-soft">
               {estado.etiqueta} ({delEstado.length})
             </h3>
             <div className="space-y-2">
@@ -34,12 +34,12 @@ export default function TableroCandidaturas({ candidaturas }: { candidaturas: Ca
                 <Link
                   key={c.id}
                   href={`/ofertas/candidaturas/${c.id}`}
-                  className="block rounded-lg border border-neutral-200 bg-white p-3 shadow-sm hover:border-neutral-400"
+                  className="block rounded-lg border border-border bg-white p-3 shadow-sm transition-colors hover:border-primary/40 hover:shadow-md"
                 >
-                  <p className="text-sm font-medium text-neutral-900">{c.puesto}</p>
-                  <p className="text-xs text-neutral-600">{c.empresa}</p>
+                  <p className="text-sm font-medium text-ink">{c.puesto}</p>
+                  <p className="text-xs text-slate">{c.empresa}</p>
                   {c.scoreCompatibilidad != null && (
-                    <p className="mt-1 text-xs text-neutral-400">Score: {c.scoreCompatibilidad}</p>
+                    <p className="mt-1 font-data text-xs tabular-nums text-slate-soft">Score: {c.scoreCompatibilidad}</p>
                   )}
                 </Link>
               ))}

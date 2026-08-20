@@ -28,6 +28,7 @@ Este archivo se carga automáticamente al inicio de cualquier sesión de Claude 
 │   ├── PROGRESO.md        # bitácora técnica — actualizar cada sesión
 │   ├── SPEC.md
 │   ├── RESEARCH.md
+│   ├── DISENO.md          # sistema de diseño ("Azul Trayectoria") — paleta, tipografía, componentes
 │   └── DEPLOY.md          # cómo levantar el proyecto en local y en producción
 ├── backend/               # Spring Boot (Java 21 + Maven) — incluye Dockerfile
 └── frontend/              # Next.js (TypeScript) + Tailwind
@@ -36,3 +37,5 @@ Este archivo se carga automáticamente al inicio de cualquier sesión de Claude 
 Nota: en algún momento `SPEC.md`, `RESEARCH.md`, `PROGRESO.md` y `DEPLOY.md` vivieron en la raíz del repo (una entrada vieja de `PROGRESO.md`, del 18/08/2026, documenta ese movimiento) — el usuario los volvió a mover a `documentacion/` el 19/08/2026, así que esa es la ubicación real hoy. `DUDAS.md` ya no existe: sus ítems se incorporaron a `SPEC.md`/`RESEARCH.md` en la sesión inicial del proyecto. Si algún texto viejo dice `SPEC.md` a secas (sin `documentacion/`) o referencia `DUDAS.md`, ajustá mentalmente la ruta — el contenido sigue siendo válido, la ubicación no.
 
 Antes de escribir código nuevo, revisar si la funcionalidad ya está definida en `documentacion/SPEC.md`. Si hace falta una decisión técnica no cubierta ahí, tomarla, implementarla y documentarla en `documentacion/PROGRESO.md`.
+
+Antes de tocar cualquier componente de UI (color, tipografía, botón, card, badge, avatar), revisar `documentacion/DISENO.md` — los tokens ya existen en `frontend/src/app/globals.css` (`@theme`), no hardcodear un hex o una fuente nueva sin pasar primero por ese archivo.

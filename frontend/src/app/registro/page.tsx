@@ -47,12 +47,12 @@ export default function PaginaRegistro() {
     <main className="flex min-h-screen flex-col items-center justify-center bg-neutral-50 px-4">
       <form
         onSubmit={manejarEnvio}
-        className="w-full max-w-sm space-y-4 rounded-lg border border-neutral-200 bg-white p-8 shadow-sm"
+        className="w-full max-w-sm space-y-4 rounded-lg border border-border bg-white p-8 shadow-sm"
       >
-        <h1 className="text-xl font-semibold text-neutral-900">Crear cuenta</h1>
+        <h1 className="text-xl font-semibold text-ink">Crear cuenta</h1>
 
         <div className="space-y-1">
-          <label htmlFor="email" className="block text-sm font-medium text-neutral-700">
+          <label htmlFor="email" className="block text-sm font-medium text-ink">
             Email
           </label>
           <input
@@ -61,12 +61,12 @@ export default function PaginaRegistro() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-500 focus:outline-none"
+            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
         </div>
 
         <div className="space-y-1">
-          <label htmlFor="password" className="block text-sm font-medium text-neutral-700">
+          <label htmlFor="password" className="block text-sm font-medium text-ink">
             Contraseña
           </label>
           <input
@@ -76,13 +76,13 @@ export default function PaginaRegistro() {
             minLength={8}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-500 focus:outline-none"
+            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
-          <p className="text-xs text-neutral-500">Mínimo 8 caracteres.</p>
+          <p className="text-xs text-slate-soft">Mínimo 8 caracteres.</p>
         </div>
 
         <div className="space-y-1">
-          <label htmlFor="confirmarPassword" className="block text-sm font-medium text-neutral-700">
+          <label htmlFor="confirmarPassword" className="block text-sm font-medium text-ink">
             Confirmar contraseña
           </label>
           <input
@@ -91,7 +91,7 @@ export default function PaginaRegistro() {
             required
             value={confirmarPassword}
             onChange={(e) => setConfirmarPassword(e.target.value)}
-            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-neutral-500 focus:outline-none"
+            className="w-full rounded-md border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
         </div>
 
@@ -100,14 +100,14 @@ export default function PaginaRegistro() {
         <button
           type="submit"
           disabled={cargando}
-          className="w-full rounded-md bg-neutral-900 px-3 py-2 text-sm font-medium text-white hover:bg-neutral-800 disabled:opacity-50"
+          className="w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50"
         >
           {cargando ? "Creando cuenta..." : "Crear cuenta"}
         </button>
 
-        <p className="text-center text-sm text-neutral-600">
+        <p className="text-center text-sm text-slate">
           ¿Ya tenés cuenta?{" "}
-          <Link href="/login" className="font-medium text-neutral-900 hover:underline">
+          <Link href="/login" className="font-medium text-ink hover:underline">
             Iniciar sesión
           </Link>
         </p>
