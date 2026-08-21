@@ -2,12 +2,17 @@ package com.proyecto.ofertas;
 
 import com.proyecto.ofertas.dto.AnalisisOfertaRespuesta;
 import com.proyecto.ofertas.dto.AnalizarOfertaSolicitud;
+import com.proyecto.ofertas.dto.CrearKeywordSolicitud;
 import com.proyecto.ofertas.dto.KeywordRespuesta;
 import com.proyecto.ofertas.dto.OfertaRespuesta;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.List;
+import java.util.UUID;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -52,5 +57,16 @@ public class OfertasControlador {
     @PostMapping("/keywords/generar")
     public List<KeywordRespuesta> generarKeywords() {
         return keywordServicio.generarKeywordsIniciales();
+    }
+
+    @PostMapping("/keywords")
+    public List<KeywordRespuesta> agregarKeywordManual(@Valid @RequestBody CrearKeywordSolicitud solicitud) {
+        return keywordServicio.agregarManual(solicitud.keyword());
+    }
+
+    @DeleteMapping("/keywords/{id}")
+    public ResponseEntity<Void> eliminarKeyword(@PathVariable UUID id) {
+        keywordServicio.eliminar(id);
+        return ResponseEntity.noContent().build();
     }
 }

@@ -1,25 +1,75 @@
 import BarraNavegacion from "@/components/BarraNavegacion";
-import TableroCandidaturas from "@/components/candidaturas/TableroCandidaturas";
+import BarraLateralSeccion from "@/components/BarraLateralSeccion";
+import ToggleVista from "@/components/trackers/ToggleVista";
+import BarraResumen from "@/components/trackers/candidaturas/BarraResumen";
+import TableroCandidaturas from "@/components/trackers/candidaturas/TableroCandidaturas";
+import TablaCandidaturas from "@/components/trackers/candidaturas/TablaCandidaturas";
+import FormularioNuevaCandidatura from "@/components/trackers/candidaturas/FormularioNuevaCandidatura";
 import { llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
-import type { Candidatura } from "@/lib/tipos";
+import { ENLACES_OFERTAS } from "@/lib/navegacion-secciones";
+import type { Candidatura, Contacto, ResumenCandidaturas } from "@/lib/tipos";
 
-export default async function PaginaCandidaturas() {
+// Tracker de candidaturas, ahora parte de la sección Ofertas (CAMBIOS.md, 21/08/2026) — antes
+// vivía bajo el hub genérico /trackers junto con los otros dos trackers.
+export default async function PaginaCandidaturas({
+  searchParams,
+}: {
+  searchParams: Promise<{ vista?: string }>;
+}) {
+  const { vista } = await searchParams;
   const token = await obtenerTokenSesion();
+
   let candidaturas: Candidatura[];
+  let resumen: ResumenCandidaturas;
+  let contactos: Contacto[];
   try {
-    candidaturas = await llamarApi<Candidatura[]>("/api/candidaturas", { token });
+    [candidaturas, resumen, contactos] = await Promise.all([
+      llamarApi<Candidatura[]>("/api/trackers/candidaturas", { token }),
+      llamarApi<ResumenCandidaturas>("/api/trackers/candidaturas/resumen", { token }),
+      llamarApi<Contacto[]>("/api/trackers/contactos", { token }),
+    ]);
   } catch (error) {
     redirigirSiSesionInvalida(error);
   }
 
+  const vistaActual = vista === "tabla" ? "tabla" : "tablero";
+
   return (
     <>
       <BarraNavegacion />
-      <main className="mx-auto max-w-5xl space-y-6 px-6 py-10">
-        <h1 className="text-2xl font-semibold text-ink">Candidaturas</h1>
-        <TableroCandidaturas candidaturas={candidaturas} />
-      </main>
+      <div className="flex flex-col gap-6 px-6 py-10 lg:flex-row lg:gap-8">
+        <BarraLateralSeccion enlaces={ENLACES_OFERTAS} />
+        <main className="min-w-0 flex-1">
+          <div className="max-w-6xl space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h1 className="text-2xl font-semibold text-ink">Tracker de candidaturas laborales</h1>
+              <ToggleVista
+                base="/ofertas/candidaturas"
+                vistaActual={vistaActual}
+                opciones={[
+                  { valor: "", etiqueta: "Tablero" },
+                  { valor: "tabla", etiqueta: "Tabla" },
+                ]}
+              />
+            </div>
+
+            <BarraResumen resumen={resumen} />
+
+            <FormularioNuevaCandidatura contactos={contactos} />
+
+            {candidaturas.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-border bg-white p-8 text-center text-sm text-slate-soft">
+                Todavía no cargaste candidaturas. Creá una o guardá una oferta desde la búsqueda.
+              </p>
+            ) : vistaActual === "tabla" ? (
+              <TablaCandidaturas candidaturas={candidaturas} />
+            ) : (
+              <TableroCandidaturas candidaturas={candidaturas} />
+            )}
+          </div>
+        </main>
+      </div>
     </>
   );
 }

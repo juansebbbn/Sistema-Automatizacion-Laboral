@@ -47,6 +47,12 @@ app:
   cors:
     origen-permitido: ${CORS_ORIGEN_PERMITIDO:http://localhost:3000}
 
+# Biblioteca de imágenes de ejemplo del generador de contenido (CAMBIOS.md, 21/08/2026) — se
+# guardan en el filesystem local, no hay integración con storage en la nube en este proyecto.
+contenido:
+  imagenes-ejemplo:
+    directorio: ${IMAGENES_EJEMPLO_DIR:./storage/imagenes-ejemplo}
+
 anthropic:
   api-key: ${ANTHROPIC_API_KEY:}
   # claude-sonnet-5 balancea calidad/costo para prompts de negocio (auditor, contenido, ofertas)

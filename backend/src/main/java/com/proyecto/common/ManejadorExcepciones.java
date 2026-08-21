@@ -3,10 +3,14 @@ package com.proyecto.common;
 import com.proyecto.auth.EmailYaRegistradoExcepcion;
 import com.proyecto.claude.ClaudeNoConfiguradoExcepcion;
 import com.proyecto.claude.RespuestaClaudeInvalidaExcepcion;
+import com.proyecto.contenido.ImagenEjemploNoEncontradaExcepcion;
 import com.proyecto.contenido.PosteoNoEncontradoExcepcion;
-import com.proyecto.networking.ContactoNoEncontradoExcepcion;
-import com.proyecto.ofertas.CandidaturaNoEncontradaExcepcion;
+import com.proyecto.contenido.youtube.ExtraccionYoutubeFallidaExcepcion;
+import com.proyecto.ofertas.KeywordNoEncontradaExcepcion;
 import com.proyecto.onboarding.PerfilInexistenteExcepcion;
+import com.proyecto.trackers.candidaturas.CandidaturaNoEncontradaExcepcion;
+import com.proyecto.trackers.contactos.ContactoNoEncontradoExcepcion;
+import com.proyecto.trackers.contenido.ItemContenidoNoEncontradoExcepcion;
 import java.util.HashMap;
 import java.util.Map;
 import org.springframework.http.HttpStatus;
@@ -50,6 +54,21 @@ public class ManejadorExcepciones {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", excepcion.getMessage()));
     }
 
+    @ExceptionHandler(ImagenEjemploNoEncontradaExcepcion.class)
+    public ResponseEntity<Map<String, String>> manejarImagenEjemploNoEncontrada(ImagenEjemploNoEncontradaExcepcion excepcion) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", excepcion.getMessage()));
+    }
+
+    @ExceptionHandler(ExtraccionYoutubeFallidaExcepcion.class)
+    public ResponseEntity<Map<String, String>> manejarExtraccionYoutubeFallida(ExtraccionYoutubeFallidaExcepcion excepcion) {
+        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error", excepcion.getMessage()));
+    }
+
+    @ExceptionHandler(KeywordNoEncontradaExcepcion.class)
+    public ResponseEntity<Map<String, String>> manejarKeywordNoEncontrada(KeywordNoEncontradaExcepcion excepcion) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", excepcion.getMessage()));
+    }
+
     @ExceptionHandler(ContactoNoEncontradoExcepcion.class)
     public ResponseEntity<Map<String, String>> manejarContactoNoEncontrado(ContactoNoEncontradoExcepcion excepcion) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", excepcion.getMessage()));
@@ -57,6 +76,11 @@ public class ManejadorExcepciones {
 
     @ExceptionHandler(CandidaturaNoEncontradaExcepcion.class)
     public ResponseEntity<Map<String, String>> manejarCandidaturaNoEncontrada(CandidaturaNoEncontradaExcepcion excepcion) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", excepcion.getMessage()));
+    }
+
+    @ExceptionHandler(ItemContenidoNoEncontradoExcepcion.class)
+    public ResponseEntity<Map<String, String>> manejarItemContenidoNoEncontrado(ItemContenidoNoEncontradoExcepcion excepcion) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", excepcion.getMessage()));
     }
 

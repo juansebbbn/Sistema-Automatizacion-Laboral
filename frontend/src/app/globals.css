@@ -43,6 +43,17 @@
   --color-amber: #9a6b12;
   --color-amber-tint: #fbf1dd;
 
+  /*
+   * Acentos de los tres trackers (CAMBIOS.md, 20/08/2026) — cada uno se diferencia "de un
+   * vistazo" con su propio color, distinto entre sí y del verde/ámbar ya usados para badges de
+   * estado (para no mezclar "acento de identidad" con "semántica de estado"). Contactos reusa el
+   * azul primario (es el tracker de relaciones, el azul ya representa eso en toda la app).
+   */
+  --color-candidaturas: #0f7a6b;
+  --color-candidaturas-tint: #e3f2f0;
+  --color-contenido: #6b4a99;
+  --color-contenido-tint: #efe9f6;
+
   --font-display: var(--font-display);
   --font-body: var(--font-body);
   --font-data: var(--font-data);
@@ -162,4 +173,31 @@ select:focus-visible,
  */
 .landing-hero {
   background: linear-gradient(180deg, #0b1f3a 0%, var(--color-primary-dark) 42%, var(--color-primary) 78%, #3e72ae 100%);
+}
+
+/*
+ * Transición suave entre pantallas (CAMBIOS.md, 21/08/2026) — fade + leve translateY al montar
+ * cada página en vez de un cambio instantáneo al navegar. La aplica TransicionPagina.tsx
+ * remontando este div en cada cambio de pathname. Se respeta prefers-reduced-motion: quien lo
+ * tenga activado no ve ningún movimiento.
+ */
+@keyframes entrada-pantalla {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.transicion-pagina {
+  animation: entrada-pantalla 0.22s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .transicion-pagina {
+    animation: none;
+  }
 }

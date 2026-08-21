@@ -2,15 +2,23 @@ package com.proyecto.contenido;
 
 import com.proyecto.auth.ContextoUsuarioActual;
 import com.proyecto.claude.AnthropicCliente;
+import com.proyecto.claude.AnthropicCliente.ImagenAdjunta;
 import com.proyecto.contenido.dto.AutocriticaClaude;
 import com.proyecto.contenido.dto.BorradorClaude;
 import com.proyecto.contenido.dto.GenerarContenidoSolicitud;
+import com.proyecto.contenido.dto.ImagenEjemploRespuesta;
 import com.proyecto.contenido.dto.PosteoGeneradoRespuesta;
+import com.proyecto.contenido.dto.PromptGeneradoClaude;
+import com.proyecto.contenido.dto.PromptYoutubeRespuesta;
+import com.proyecto.contenido.youtube.ExtractorYoutube;
 import com.proyecto.onboarding.PerfilMarcaPersonalServicio;
 import com.proyecto.onboarding.ResumenPerfilTexto;
 import com.proyecto.onboarding.dto.PerfilMarcaPersonalRespuesta;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 
 /**
@@ -28,6 +36,16 @@ public class ContenidoServicio {
     // que todos entren en cada llamada).
     private static final int MAXIMO_EJEMPLOS_EN_PROMPT = 4;
 
+    // Mismo criterio que MAXIMO_EJEMPLOS_EN_PROMPT, pero para la biblioteca de imágenes de
+    // ejemplo (CAMBIOS.md, 21/08/2026) — un tope bajo también evita mandar de más a la API de
+    // imágenes de Claude, que cobra por tokens de imagen igual que por texto.
+    private static final int MAXIMO_IMAGENES_EN_PROMPT = 4;
+
+    // Tope de caracteres de la transcripción de YouTube que se le manda a Claude para sintetizar
+    // el prompt — un video largo puede tener una transcripción de decenas de miles de caracteres,
+    // y no hace falta el video completo para captar el tema central.
+    private static final int MAXIMO_CARACTERES_TRANSCRIPCION = 12_000;
+
     private static final String PROMPT_SISTEMA_GENERAR = """
             Sos un generador de contenido para LinkedIn, especializado en el formato "%s" (%s). \
             Escribís posteos originales en español, en la voz y tono del perfil de marca personal \
@@ -39,6 +57,7 @@ public class ContenidoServicio {
             - Respetá el tono del perfil y NUNCA escribas nada que contradiga su línea roja.
             - La longitud y estructura deben ser coherentes con el formato "%s".
             %s
+            %s
 
             Ejemplos de referencia de este formato (para calibrar el estándar de calidad, no para copiar):
             %s
@@ -49,6 +68,22 @@ public class ContenidoServicio {
             Respondé ÚNICAMENTE con un JSON válido, sin texto adicional ni bloque de código \
             markdown, con esta forma exacta:
             {"contenido": "el copy completo del posteo en español", "guiaVisual": %s}
+            """;
+
+    private static final String INSTRUCCION_IMAGENES_EJEMPLO =
+            "Además de los ejemplos de texto, te adjunto imágenes reales de piezas de este formato "
+                    + "que ya funcionaron — usalas como referencia real de composición y estilo visual "
+                    + "(no las describas, son solo referencia).";
+
+    private static final String PROMPT_SISTEMA_YOUTUBE = """
+            A partir del contenido de un video de YouTube, generá un prompt de tema claro, \
+            específico y accionable para escribir un posteo de LinkedIn inspirado en ese video — \
+            no un resumen del video, sino un ángulo concreto que la persona pueda desarrollar con \
+            su propia voz y experiencia.
+
+            Respondé ÚNICAMENTE con un JSON válido, sin texto adicional ni bloque de código \
+            markdown, con esta forma exacta:
+            {"prompt": "el prompt de tema en español, entre 1 y 3 oraciones"}
             """;
 
     private static final String PROMPT_USUARIO_GENERAR = """
@@ -83,19 +118,31 @@ public class ContenidoServicio {
 
     private final EjemploContenidoRepository ejemploRepositorio;
     private final PosteoGeneradoRepository posteoRepositorio;
+    private final ImagenEjemploContenidoRepository imagenRepositorio;
+    private final ImagenEjemploPreferenciaRepository preferenciaRepositorio;
+    private final AlmacenImagenesEjemplo almacenImagenes;
     private final PerfilMarcaPersonalServicio perfilServicio;
     private final AnthropicCliente anthropicCliente;
+    private final ExtractorYoutube extractorYoutube;
     private final ContextoUsuarioActual contextoUsuarioActual;
 
     public ContenidoServicio(EjemploContenidoRepository ejemploRepositorio,
                               PosteoGeneradoRepository posteoRepositorio,
+                              ImagenEjemploContenidoRepository imagenRepositorio,
+                              ImagenEjemploPreferenciaRepository preferenciaRepositorio,
+                              AlmacenImagenesEjemplo almacenImagenes,
                               PerfilMarcaPersonalServicio perfilServicio,
                               AnthropicCliente anthropicCliente,
+                              ExtractorYoutube extractorYoutube,
                               ContextoUsuarioActual contextoUsuarioActual) {
         this.ejemploRepositorio = ejemploRepositorio;
         this.posteoRepositorio = posteoRepositorio;
+        this.imagenRepositorio = imagenRepositorio;
+        this.preferenciaRepositorio = preferenciaRepositorio;
+        this.almacenImagenes = almacenImagenes;
         this.perfilServicio = perfilServicio;
         this.anthropicCliente = anthropicCliente;
+        this.extractorYoutube = extractorYoutube;
         this.contextoUsuarioActual = contextoUsuarioActual;
     }
 
@@ -121,7 +168,9 @@ public class ContenidoServicio {
      * (SPEC.md sección 8.1, punto 4: "feedback loop con contenido real") — el pilar_contenido
      * del nuevo ejemplo se aproxima con el tema pedido, porque posteos_generados no guarda a qué
      * pilar del onboarding correspondía; en la práctica el tema suele ser una instancia concreta
-     * de un pilar, así que sigue sirviendo como señal de matching futuro (SelectorEjemplos).
+     * de un pilar, así que sigue sirviendo como señal de matching futuro (SelectorEjemplos). Las
+     * imágenes que participaron de la generación suman a la preferencia de este usuario por esas
+     * imágenes, igual señal que un "me gusta" manual (ver marcarMeGusta).
      */
     public PosteoGeneradoRespuesta actualizarEstado(UUID id, String nuevoEstado) {
         PosteoGenerado posteo = posteoRepositorio.findByIdAndUsuarioId(id, contextoUsuarioActual.usuarioId())
@@ -132,9 +181,129 @@ public class ContenidoServicio {
 
         if ("usado".equals(nuevoEstado)) {
             guardarComoEjemploAprobado(guardado);
+            for (ImagenEjemploContenido imagen : guardado.getImagenesUsadas()) {
+                sumarPreferencia(guardado.getUsuarioId(), imagen.getId());
+            }
         }
 
         return PosteoGeneradoRespuesta.desdeEntidad(guardado);
+    }
+
+    // --- Biblioteca de imágenes de ejemplo — carpeta compartida en disco (CAMBIOS.md, 21/08/2026) ---
+
+    public List<ImagenEjemploRespuesta> listarImagenesEjemplo(String formato) {
+        CatalogoFormatos.obtener(formato);
+        sincronizarDesdeDisco(formato);
+        List<ImagenEjemploContenido> imagenes = imagenRepositorio.findByFormatoOrderByCreadoEnDesc(formato);
+        Map<UUID, Integer> preferencias = obtenerPreferenciasPropias(imagenes);
+        return imagenes.stream()
+                .map(imagen -> ImagenEjemploRespuesta.desdeEntidad(imagen, preferencias.getOrDefault(imagen.getId(), 0)))
+                .toList();
+    }
+
+    public ArchivoImagen obtenerArchivoImagen(UUID id) {
+        ImagenEjemploContenido imagen = obtenerImagen(id);
+        return new ArchivoImagen(almacenImagenes.leer(imagen.getRutaArchivo()), imagen.getMediaType());
+    }
+
+    public ImagenEjemploRespuesta marcarMeGusta(UUID imagenId) {
+        ImagenEjemploContenido imagen = obtenerImagen(imagenId);
+        sumarPreferencia(contextoUsuarioActual.usuarioId(), imagenId);
+        int contador = preferenciaRepositorio
+                .findByUsuarioIdAndImagenEjemploId(contextoUsuarioActual.usuarioId(), imagenId)
+                .map(ImagenEjemploPreferencia::getContador)
+                .orElse(0);
+        return ImagenEjemploRespuesta.desdeEntidad(imagen, contador);
+    }
+
+    public ImagenEjemploRespuesta quitarMeGusta(UUID imagenId) {
+        ImagenEjemploContenido imagen = obtenerImagen(imagenId);
+        preferenciaRepositorio.findByUsuarioIdAndImagenEjemploId(contextoUsuarioActual.usuarioId(), imagenId)
+                .ifPresent(preferenciaRepositorio::delete);
+        return ImagenEjemploRespuesta.desdeEntidad(imagen, 0);
+    }
+
+    private ImagenEjemploContenido obtenerImagen(UUID id) {
+        return imagenRepositorio.findById(id)
+                .orElseThrow(() -> new ImagenEjemploNoEncontradaExcepcion("No existe una imagen de ejemplo con id " + id));
+    }
+
+    /** Solo existe una fila de preferencia cuando hubo una señal positiva — nunca se persiste un "no me gusta". */
+    private void sumarPreferencia(UUID usuarioId, UUID imagenId) {
+        ImagenEjemploPreferencia preferencia = preferenciaRepositorio
+                .findByUsuarioIdAndImagenEjemploId(usuarioId, imagenId)
+                .orElseGet(() -> {
+                    ImagenEjemploPreferencia nueva = new ImagenEjemploPreferencia();
+                    nueva.setUsuarioId(usuarioId);
+                    nueva.setImagenEjemploId(imagenId);
+                    nueva.setContador(0);
+                    return nueva;
+                });
+        preferencia.setContador(preferencia.getContador() + 1);
+        preferenciaRepositorio.save(preferencia);
+    }
+
+    private Map<UUID, Integer> obtenerPreferenciasPropias(List<ImagenEjemploContenido> imagenes) {
+        List<UUID> ids = imagenes.stream().map(ImagenEjemploContenido::getId).toList();
+        if (ids.isEmpty()) {
+            return Map.of();
+        }
+        return preferenciaRepositorio.findByUsuarioIdAndImagenEjemploIdIn(contextoUsuarioActual.usuarioId(), ids).stream()
+                .collect(Collectors.toMap(ImagenEjemploPreferencia::getImagenEjemploId, ImagenEjemploPreferencia::getContador));
+    }
+
+    /**
+     * Sincroniza la tabla contra la carpeta compartida en disco de este formato: un archivo
+     * nuevo copiado a mano por el desarrollador crea su fila solo, y una fila cuyo archivo ya no
+     * está (se borró o se movió) se da de baja sola — no hace falta ningún paso manual además de
+     * copiar/borrar el archivo.
+     */
+    private void sincronizarDesdeDisco(String formato) {
+        List<AlmacenImagenesEjemplo.ArchivoEnDisco> archivosEnDisco = almacenImagenes.listarArchivos(formato);
+        Set<String> rutasEnDisco = archivosEnDisco.stream()
+                .map(AlmacenImagenesEjemplo.ArchivoEnDisco::rutaRelativa)
+                .collect(Collectors.toSet());
+
+        List<ImagenEjemploContenido> existentes = imagenRepositorio.findByFormatoOrderByCreadoEnDesc(formato);
+        Set<String> rutasEnBase = existentes.stream().map(ImagenEjemploContenido::getRutaArchivo).collect(Collectors.toSet());
+
+        for (AlmacenImagenesEjemplo.ArchivoEnDisco archivo : archivosEnDisco) {
+            if (!rutasEnBase.contains(archivo.rutaRelativa())) {
+                ImagenEjemploContenido nueva = new ImagenEjemploContenido();
+                nueva.setFormato(formato);
+                nueva.setRutaArchivo(archivo.rutaRelativa());
+                nueva.setMediaType(archivo.mediaType());
+                imagenRepositorio.save(nueva);
+            }
+        }
+        for (ImagenEjemploContenido existente : existentes) {
+            if (!rutasEnDisco.contains(existente.getRutaArchivo())) {
+                imagenRepositorio.delete(existente);
+            }
+        }
+    }
+
+    // --- Prompt desde un video de YouTube (CAMBIOS.md, 21/08/2026) ---
+
+    public PromptYoutubeRespuesta generarPromptDesdeYoutube(String url) {
+        String videoId = extractorYoutube.extraerIdVideo(url);
+        ExtractorYoutube.ContenidoVideo contenido = extractorYoutube.obtenerContenido(videoId);
+
+        boolean tieneTranscripcion = contenido.transcripcion() != null && !contenido.transcripcion().isBlank();
+        String promptUsuario = tieneTranscripcion
+                ? "Transcripción del video \"%s\":\n%s".formatted(
+                        contenido.titulo(), recortar(contenido.transcripcion(), MAXIMO_CARACTERES_TRANSCRIPCION))
+                : "Título del video: %s\nDescripción: %s".formatted(
+                        contenido.titulo(), contenido.descripcion() == null ? "(sin descripción)" : contenido.descripcion());
+
+        PromptGeneradoClaude resultado = anthropicCliente.generarJson(
+                PROMPT_SISTEMA_YOUTUBE, promptUsuario, PromptGeneradoClaude.class);
+
+        return new PromptYoutubeRespuesta(resultado.prompt(), tieneTranscripcion ? "transcripcion" : "metadata", contenido.titulo());
+    }
+
+    private static String recortar(String texto, int maximo) {
+        return texto.length() <= maximo ? texto : texto.substring(0, maximo);
     }
 
     private PosteoGeneradoRespuesta generarParaFormato(String tema, String formato,
@@ -144,12 +313,18 @@ public class ContenidoServicio {
                 ejemploRepositorio.findByFormatoDisponiblesParaUsuario(formato, contextoUsuarioActual.usuarioId()),
                 tema, MAXIMO_EJEMPLOS_EN_PROMPT);
 
-        BorradorClaude borrador = generarBorrador(tema, info, ejemplosRelevantes, resumenPerfil, null);
+        sincronizarDesdeDisco(formato);
+        List<ImagenEjemploContenido> imagenesDisponibles = imagenRepositorio.findByFormatoOrderByCreadoEnDesc(formato);
+        Map<UUID, Integer> preferencias = obtenerPreferenciasPropias(imagenesDisponibles);
+        List<ImagenEjemploContenido> imagenesRelevantes = SelectorImagenesEjemplo.seleccionarRelevantes(
+                imagenesDisponibles, preferencias, MAXIMO_IMAGENES_EN_PROMPT);
+
+        BorradorClaude borrador = generarBorrador(tema, info, ejemplosRelevantes, imagenesRelevantes, resumenPerfil, null);
         AutocriticaClaude critica = evaluarBorrador(borrador, info, resumenPerfil);
 
         boolean aprobadoEnPrimerIntento = critica.aprobado();
         if (!aprobadoEnPrimerIntento) {
-            borrador = generarBorrador(tema, info, ejemplosRelevantes, resumenPerfil, critica.observaciones());
+            borrador = generarBorrador(tema, info, ejemplosRelevantes, imagenesRelevantes, resumenPerfil, critica.observaciones());
         }
 
         PosteoGenerado entidad = new PosteoGenerado();
@@ -160,22 +335,24 @@ public class ContenidoServicio {
         entidad.setContenidoGenerado(borrador.contenido());
         entidad.setGuiaVisualGenerada(borrador.guiaVisual());
         entidad.setPasoAutocritica(aprobadoEnPrimerIntento);
+        entidad.setImagenesUsadas(imagenesRelevantes);
 
         return PosteoGeneradoRespuesta.desdeEntidad(posteoRepositorio.save(entidad));
     }
 
     private BorradorClaude generarBorrador(String tema, CatalogoFormatos.FormatoInfo info,
-                                            List<EjemploContenido> ejemplos, String resumenPerfil,
-                                            String observacionesCorreccion) {
+                                            List<EjemploContenido> ejemplos, List<ImagenEjemploContenido> imagenes,
+                                            String resumenPerfil, String observacionesCorreccion) {
         String instruccionGuiaVisual = info.visual()
                 ? "Además del copy, generá una guía visual concreta y accionable: qué imagen/plantilla usar, dónde va cada texto superpuesto, qué estructura tiene la pieza."
                 : "Este formato es solo texto — no generes guía visual, dejá ese campo en null.";
         String schemaGuiaVisual = info.visual()
                 ? "\"descripción concreta de la pieza gráfica\""
                 : "null";
+        String instruccionImagenes = imagenes.isEmpty() ? "" : INSTRUCCION_IMAGENES_EJEMPLO;
 
         String promptSistema = PROMPT_SISTEMA_GENERAR.formatted(
-                info.etiqueta(), info.descripcion(), info.etiqueta(), instruccionGuiaVisual,
+                info.etiqueta(), info.descripcion(), info.etiqueta(), instruccionGuiaVisual, instruccionImagenes,
                 formatearEjemplos(ejemplos), resumenPerfil, schemaGuiaVisual);
 
         String bloqueCorreccion = observacionesCorreccion == null || observacionesCorreccion.isBlank()
@@ -184,7 +361,13 @@ public class ContenidoServicio {
                         + observacionesCorreccion + "\nIncorporá esta corrección en la nueva versión.";
         String promptUsuario = PROMPT_USUARIO_GENERAR.formatted(tema, bloqueCorreccion);
 
-        return anthropicCliente.generarJson(promptSistema, promptUsuario, BorradorClaude.class);
+        if (imagenes.isEmpty()) {
+            return anthropicCliente.generarJson(promptSistema, promptUsuario, BorradorClaude.class);
+        }
+        List<ImagenAdjunta> adjuntos = imagenes.stream()
+                .map(imagen -> new ImagenAdjunta(almacenImagenes.leer(imagen.getRutaArchivo()), imagen.getMediaType()))
+                .toList();
+        return anthropicCliente.generarJsonConImagenes(promptSistema, promptUsuario, adjuntos, BorradorClaude.class);
     }
 
     private AutocriticaClaude evaluarBorrador(BorradorClaude borrador, CatalogoFormatos.FormatoInfo info,

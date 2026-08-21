@@ -4,8 +4,12 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
 import jakarta.persistence.Table;
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import lombok.Getter;
@@ -51,6 +55,15 @@ public class PosteoGenerado {
 
     @Column(nullable = false)
     private String estado = "generado";
+
+    // Imágenes de ejemplo que se le mandaron a Claude como referencia visual para esta corrida
+    // (CAMBIOS.md, 21/08/2026) — cuando el estado pasa a "usado", cada una suma a su contador de
+    // vecesUsadaEnPosteoGustado (ver ContenidoServicio.actualizarEstado).
+    @ManyToMany
+    @JoinTable(name = "posteo_generado_imagenes",
+            joinColumns = @JoinColumn(name = "posteo_generado_id"),
+            inverseJoinColumns = @JoinColumn(name = "imagen_ejemplo_id"))
+    private List<ImagenEjemploContenido> imagenesUsadas = new ArrayList<>();
 
     @CreationTimestamp
     @Column(name = "creado_en", nullable = false, updatable = false)

@@ -33,6 +33,10 @@ class BuscadorOfertasServicio {
     private static final Duration TIMEOUT_POR_FUENTE = Duration.ofSeconds(10);
     private static final int UMBRAL_MINIMO_RELEVANTES = 5;
     private static final int SCORE_MINIMO_RELEVANTE = 30;
+    // CAMBIOS.md (21/08/2026): tope duro de resultados por búsqueda — se aplica ANTES de cachear
+    // (no solo al devolver), así una búsqueda por esta combinación de keywords+filtros nunca
+    // guarda ni devuelve más de esto, quedándose con las de mejor score.
+    private static final int MAXIMO_OFERTAS_POR_BUSQUEDA = 10;
     private static final Set<String> FUENTES_PRIMARIAS = Set.of("arbeitnow", "remoteok", "getonboard", "torre");
 
     private final OfertaCacheRepository ofertaCacheRepositorio;
@@ -73,7 +77,20 @@ class BuscadorOfertasServicio {
 
         return rankear(ofertas, perfil).stream()
                 .filter(o -> plataformaOrigen == null || plataformaOrigen.equalsIgnoreCase(o.plataformaOrigen()))
+                .limit(MAXIMO_OFERTAS_POR_BUSQUEDA)
                 .toList();
+    }
+
+    /** Se queda con las de mejor score, hasta el tope — se aplica antes de cachear (ver buscar() para el filtro de plataforma, que corre después, sobre esto ya capado). */
+    private List<OfertaExterna> limitarACapMaximo(List<OfertaExterna> combinadas, PerfilMarcaPersonalRespuesta perfil) {
+        return combinadas.stream()
+                .sorted(Comparator.comparingInt((OfertaExterna o) -> scoreDe(o, perfil)).reversed())
+                .limit(MAXIMO_OFERTAS_POR_BUSQUEDA)
+                .toList();
+    }
+
+    private int scoreDe(OfertaExterna oferta, PerfilMarcaPersonalRespuesta perfil) {
+        return perfil == null ? 0 : ScoreCompatibilidadOferta.calcular(oferta, perfil);
     }
 
     private List<OfertaCache> obtenerDesdeCacheOBuscarFresco(UUID usuarioId, String hash, List<String> keywords,
@@ -89,6 +106,9 @@ class BuscadorOfertasServicio {
         Map<String, List<OfertaExterna>> resultadosPrimarios = ejecutarFuentes(fuentesPrimarias(), keywords, region, pais);
         List<OfertaExterna> combinadas = new ArrayList<>(resultadosPrimarios.values().stream().flatMap(List::stream).toList());
 
+        // El conteo de relevantes para decidir si hace falta recurrir a fuentes secundarias usa
+        // el total combinado hasta acá, sin capar — capar antes de esta decisión podría esconder
+        // relevantes reales y disparar fuentes secundarias de más (o de menos).
         long relevantes = contarRelevantes(combinadas, perfil);
         Map<String, List<OfertaExterna>> resultadosSecundarios = Map.of();
         if (relevantes < UMBRAL_MINIMO_RELEVANTES) {
@@ -96,9 +116,11 @@ class BuscadorOfertasServicio {
             combinadas.addAll(resultadosSecundarios.values().stream().flatMap(List::stream).toList());
         }
 
+        List<OfertaExterna> capadas = limitarACapMaximo(combinadas, perfil);
+
         ofertaCacheRepositorio.deleteAllByHashBusqueda(hash);
         List<OfertaCache> guardadas = ofertaCacheRepositorio.saveAll(
-                combinadas.stream().map(o -> aEntidadCache(o, hash)).toList());
+                capadas.stream().map(o -> aEntidadCache(o, hash)).toList());
 
         Map<String, List<OfertaExterna>> todosLosResultados = new java.util.HashMap<>(resultadosPrimarios);
         todosLosResultados.putAll(resultadosSecundarios);

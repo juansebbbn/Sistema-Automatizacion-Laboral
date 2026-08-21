@@ -1,30 +1,49 @@
+import { notFound } from "next/navigation";
 import BarraNavegacion from "@/components/BarraNavegacion";
-import FichaCandidatura from "@/components/candidaturas/FichaCandidatura";
-import { llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
+import BarraLateralSeccion from "@/components/BarraLateralSeccion";
+import FichaCandidatura from "@/components/trackers/candidaturas/FichaCandidatura";
+import { llamarApi, redirigirSiSesionInvalida, ErrorSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
-import type { Candidatura, EventoCandidatura } from "@/lib/tipos";
+import { ENLACES_OFERTAS } from "@/lib/navegacion-secciones";
+import type { Candidatura, Contacto, EventoCandidatura } from "@/lib/tipos";
 
-export default async function PaginaCandidatura({ params }: { params: Promise<{ id: string }> }) {
+export default async function PaginaFichaCandidatura({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const token = await obtenerTokenSesion();
 
   let candidatura: Candidatura;
   let eventos: EventoCandidatura[];
+  let contactos: Contacto[];
   try {
-    [candidatura, eventos] = await Promise.all([
-      llamarApi<Candidatura>(`/api/candidaturas/${id}`, { token }),
-      llamarApi<EventoCandidatura[]>(`/api/candidaturas/${id}/eventos`, { token }),
+    [candidatura, eventos, contactos] = await Promise.all([
+      llamarApi<Candidatura>(`/api/trackers/candidaturas/${id}`, { token }),
+      llamarApi<EventoCandidatura[]>(`/api/trackers/candidaturas/${id}/eventos`, { token }),
+      llamarApi<Contacto[]>("/api/trackers/contactos", { token }),
     ]);
   } catch (error) {
-    redirigirSiSesionInvalida(error);
+    if (error instanceof ErrorSesionInvalida) redirigirSiSesionInvalida(error);
+    notFound();
   }
 
   return (
     <>
       <BarraNavegacion />
-      <main className="mx-auto max-w-2xl px-6 py-10">
-        <FichaCandidatura candidatura={candidatura} eventos={eventos} />
-      </main>
+      <div className="flex flex-col gap-6 px-6 py-10 lg:flex-row lg:gap-8">
+        <BarraLateralSeccion enlaces={ENLACES_OFERTAS} />
+        <main className="min-w-0 flex-1">
+          <div className="max-w-6xl space-y-6">
+            <div>
+              <span className="inline-flex rounded-full bg-candidaturas-tint px-3 py-1 text-xs font-semibold text-candidaturas">
+                Candidaturas
+              </span>
+              <h1 className="mt-2 text-2xl font-semibold text-ink">
+                {candidatura.puesto} — {candidatura.empresa}
+              </h1>
+            </div>
+            <FichaCandidatura candidatura={candidatura} eventos={eventos} contactos={contactos} />
+          </div>
+        </main>
+      </div>
     </>
   );
 }

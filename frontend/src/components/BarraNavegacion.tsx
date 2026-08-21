@@ -7,14 +7,58 @@ import { usePathname, useRouter } from "next/navigation";
 // CAMBIOS.md (20/08/2026): se saca "Inicio" (ya no hay dashboard propio, "/" redirige directo a
 // /onboarding) y Teoría pasa al final — es contenido de referencia/consulta, no un paso de flujo
 // de trabajo como el resto, así que tiene más sentido al final que compitiendo por el primer lugar.
+//
+// CAMBIOS.md (21/08/2026): el hub genérico /trackers desaparece — cada tracker vive dentro de su
+// sección natural (el de contenido en Contenido, el de candidaturas en Ofertas) salvo el de
+// contactos, que no tenía una sección propia y ahora es el módulo Networking.
+//
+// CAMBIOS.md (21/08/2026): orden pedido explícitamente por el usuario — Onboarding primero,
+// después el flujo de trabajo principal (Ofertas, Contenido, Networking) y por último las
+// secciones de referencia/consulta (Auditor de perfil, Teoría).
+//
+// CAMBIOS.md (21/08/2026): "Onboarding" → "Primeros pasos" y "Networking" → "Contactos", pedido
+// explícito de reemplazar esos dos préstamos del inglés por una alternativa en español (regla de
+// CLAUDE.md sección 0: todo el código, y en particular lo que ve el usuario, va en español). Las
+// rutas (`/onboarding`, `/networking`) y los nombres internos (componentes, tipos, paquetes del
+// backend) no se tocaron — el pedido fue puntual sobre el nombre visible, no sobre la URL ni la
+// arquitectura, y renombrar eso hubiese sido un cambio mucho más grande e innecesario para lo
+// pedido.
 const ENLACES = [
-  { href: "/onboarding", etiqueta: "Onboarding" },
-  { href: "/perfil", etiqueta: "Auditor de perfil" },
-  { href: "/contenido", etiqueta: "Contenido" },
+  { href: "/onboarding", etiqueta: "Primeros pasos" },
   { href: "/ofertas", etiqueta: "Ofertas" },
-  { href: "/networking", etiqueta: "Networking" },
+  { href: "/contenido", etiqueta: "Contenido" },
+  { href: "/networking", etiqueta: "Contactos" },
+  { href: "/perfil", etiqueta: "Auditor de perfil" },
   { href: "/teoria", etiqueta: "Teoría" },
 ];
+
+// Iconos funcionales (documentacion/DISENO.md: "sin iconografía decorativa ni ilustraciones — los
+// únicos símbolos son funcionales", ya lo cumplían el ✕/☰ del menú mobile y el ✓ del onboarding).
+// Trazo simple en currentColor para heredar el color del texto que los rodea, sin sumar una
+// librería de iconos completa para estos dos casos puntuales.
+function IconoCampana({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} className={className} aria-hidden>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M14.857 17.082a23.848 23.848 0 0 0 5.454-1.31A8.967 8.967 0 0 1 18 9.75V9A6 6 0 0 0 6 9v.75a8.967 8.967 0 0 1-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 0 1-5.714 0m5.714 0a3 3 0 1 1-5.714 0"
+      />
+    </svg>
+  );
+}
+
+function IconoUsuario({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} className={className} aria-hidden>
+      <path
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        d="M17.982 18.725a7.488 7.488 0 0 0-11.963 0M12 15.75a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18Z"
+      />
+    </svg>
+  );
+}
 
 // CAMBIOS.md (19/08/2026): la barra original no tenía versión mobile — a partir de ~7 links,
 // "Auditor de perfil" quedaba cortado y pegado contra "Cerrar sesión" sin wrap ni menú, dejando
@@ -32,7 +76,7 @@ export default function BarraNavegacion() {
 
   async function cerrarSesion() {
     await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/login");
+    router.push("/");
     router.refresh();
   }
 
@@ -79,12 +123,27 @@ export default function BarraNavegacion() {
           Menú
         </button>
 
-        <button
-          onClick={cerrarSesion}
-          className="hidden whitespace-nowrap rounded-sm text-sm text-slate-soft hover:text-primary md:block"
-        >
-          Cerrar sesión
-        </button>
+        <div className="hidden items-center gap-3 md:flex">
+          <Link
+            href="/notificaciones"
+            aria-label="Notificaciones"
+            aria-current={esActivo("/notificaciones") ? "page" : undefined}
+            className={`rounded-md p-1.5 transition-colors ${
+              esActivo("/notificaciones")
+                ? "bg-primary text-white"
+                : "text-slate-soft hover:bg-primary-tint hover:text-primary"
+            }`}
+          >
+            <IconoCampana className="h-5 w-5" />
+          </Link>
+          <button
+            onClick={cerrarSesion}
+            className="flex items-center gap-1.5 whitespace-nowrap rounded-sm text-sm text-slate-soft hover:text-primary"
+          >
+            <IconoUsuario className="h-5 w-5" />
+            Cerrar sesión
+          </button>
+        </div>
       </div>
 
       {menuAbierto && (
@@ -102,10 +161,22 @@ export default function BarraNavegacion() {
               {enlace.etiqueta}
             </a>
           ))}
+          <a
+            href="/notificaciones"
+            onClick={() => setMenuAbierto(false)}
+            aria-current={esActivo("/notificaciones") ? "page" : undefined}
+            className={`mt-1 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium ${
+              esActivo("/notificaciones") ? "bg-primary text-white" : "text-ink hover:bg-primary-tint"
+            }`}
+          >
+            <IconoCampana className="h-4 w-4" />
+            Notificaciones
+          </a>
           <button
             onClick={cerrarSesion}
-            className="mt-1 rounded-md px-3 py-2 text-left text-sm text-slate-soft hover:bg-primary-tint hover:text-primary"
+            className="flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-slate-soft hover:bg-primary-tint hover:text-primary"
           >
+            <IconoUsuario className="h-4 w-4" />
             Cerrar sesión
           </button>
         </div>

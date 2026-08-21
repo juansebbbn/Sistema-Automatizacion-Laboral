@@ -9,18 +9,15 @@ export default function TarjetaOferta({ oferta }: { oferta: OfertaResultado }) {
 
   async function guardarComoCandidatura() {
     setGuardando(true);
-    const respuesta = await fetch("/api/candidaturas", {
+    const respuesta = await fetch("/api/trackers/candidaturas", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         empresa: oferta.empresa ?? "Empresa sin nombre",
         puesto: oferta.puesto ?? "Puesto sin nombre",
-        plataformaOrigen: oferta.plataformaOrigen,
+        fuente: oferta.plataformaOrigen,
         urlOferta: oferta.urlOferta,
-        modalidad: oferta.modalidad,
-        pais: oferta.pais,
-        region: oferta.region,
-        rangoSalarial: oferta.rangoSalarial,
+        salarioRango: oferta.rangoSalarial,
         scoreCompatibilidad: oferta.scoreCompatibilidad,
       }),
     });

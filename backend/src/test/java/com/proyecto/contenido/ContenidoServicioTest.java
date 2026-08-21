@@ -15,6 +15,8 @@ import com.proyecto.claude.AnthropicCliente;
 import com.proyecto.contenido.dto.AutocriticaClaude;
 import com.proyecto.contenido.dto.BorradorClaude;
 import com.proyecto.contenido.dto.GenerarContenidoSolicitud;
+import com.proyecto.contenido.dto.PromptGeneradoClaude;
+import com.proyecto.contenido.youtube.ExtractorYoutube;
 import com.proyecto.onboarding.PerfilMarcaPersonalServicio;
 import com.proyecto.onboarding.dto.PerfilMarcaPersonalRespuesta;
 import java.time.OffsetDateTime;
@@ -23,14 +25,18 @@ import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Mockito;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 /**
  * Cubre la lógica no trivial del generador: el loop de autocrítica se reintenta como máximo una
- * vez (SPEC.md sección 8.1 punto 3), un formato desconocido no gasta ninguna llamada a Claude, y
- * marcar un posteo como "usado" alimenta la biblioteca de ejemplos (punto 4 de la misma sección).
+ * vez (SPEC.md sección 8.1 punto 3), un formato desconocido no gasta ninguna llamada a Claude,
+ * marcar un posteo como "usado" alimenta la biblioteca de ejemplos (punto 4 de la misma sección)
+ * y suma preferencia a las imágenes que participaron, y la preferencia por imagen es siempre
+ * por-usuario (CAMBIOS.md, 21/08/2026).
  */
 @ExtendWith(MockitoExtension.class)
 class ContenidoServicioTest {
@@ -42,10 +48,22 @@ class ContenidoServicioTest {
     private PosteoGeneradoRepository posteoRepositorio;
 
     @Mock
+    private ImagenEjemploContenidoRepository imagenRepositorio;
+
+    @Mock
+    private ImagenEjemploPreferenciaRepository preferenciaRepositorio;
+
+    @Mock
+    private AlmacenImagenesEjemplo almacenImagenes;
+
+    @Mock
     private PerfilMarcaPersonalServicio perfilServicio;
 
     @Mock
     private AnthropicCliente anthropicCliente;
+
+    @Mock
+    private ExtractorYoutube extractorYoutube;
 
     @Mock
     private ContextoUsuarioActual contextoUsuarioActual;
@@ -106,7 +124,7 @@ class ContenidoServicioTest {
         assertThatThrownBy(() -> servicio.generar(new GenerarContenidoSolicitud("tema", List.of("formato_inventado"))))
                 .isInstanceOf(IllegalArgumentException.class);
 
-        org.mockito.Mockito.verifyNoInteractions(anthropicCliente);
+        Mockito.verifyNoInteractions(anthropicCliente);
         verify(perfilServicio, never()).obtener();
     }
 
@@ -126,7 +144,7 @@ class ContenidoServicioTest {
 
         servicio.actualizarEstado(id, "usado");
 
-        var capturador = org.mockito.ArgumentCaptor.forClass(EjemploContenido.class);
+        var capturador = ArgumentCaptor.forClass(EjemploContenido.class);
         verify(ejemploRepositorio).save(capturador.capture());
         assertThat(capturador.getValue().getOrigen()).isEqualTo("aprobado_por_usuario");
         assertThat(capturador.getValue().getFormato()).isEqualTo("texto_simple");
@@ -149,7 +167,8 @@ class ContenidoServicioTest {
 
         servicio.actualizarEstado(id, "descartado");
 
-        org.mockito.Mockito.verifyNoInteractions(ejemploRepositorio);
+        Mockito.verifyNoInteractions(ejemploRepositorio);
+        Mockito.verifyNoInteractions(preferenciaRepositorio);
     }
 
     @Test
@@ -160,5 +179,182 @@ class ContenidoServicioTest {
 
         assertThatThrownBy(() -> servicio.actualizarEstado(id, "usado"))
                 .isInstanceOf(PosteoNoEncontradoExcepcion.class);
+    }
+
+    @Test
+    void generar_conImagenesEnLaCarpetaCompartida_lasMandaAClaudeYLasAsociaAlPosteo() {
+        ImagenEjemploContenido imagen = new ImagenEjemploContenido();
+        imagen.setId(UUID.randomUUID());
+        imagen.setFormato("texto_simple");
+        imagen.setRutaArchivo("texto_simple/imagen.png");
+        imagen.setMediaType("image/png");
+
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
+        when(perfilServicio.obtener()).thenReturn(perfilDePrueba());
+        when(ejemploRepositorio.findByFormatoDisponiblesParaUsuario("texto_simple", USUARIO_ID)).thenReturn(List.of());
+        when(almacenImagenes.listarArchivos("texto_simple"))
+                .thenReturn(List.of(new AlmacenImagenesEjemplo.ArchivoEnDisco("texto_simple/imagen.png", "image/png")));
+        when(imagenRepositorio.findByFormatoOrderByCreadoEnDesc("texto_simple")).thenReturn(List.of(imagen));
+        when(almacenImagenes.leer("texto_simple/imagen.png")).thenReturn(new byte[] {1, 2, 3});
+        when(anthropicCliente.generarJsonConImagenes(anyString(), anyString(), any(), eq(BorradorClaude.class)))
+                .thenReturn(new BorradorClaude("Un posteo con hook, sin links, y una pregunta al final. ¿Vos qué pensás?", null));
+        when(anthropicCliente.generarJson(anyString(), anyString(), eq(AutocriticaClaude.class)))
+                .thenReturn(new AutocriticaClaude(true, ""));
+        var capturador = ArgumentCaptor.forClass(PosteoGenerado.class);
+        when(posteoRepositorio.save(capturador.capture())).thenAnswer(inv -> inv.getArgument(0));
+
+        servicio.generar(new GenerarContenidoSolicitud("liderazgo técnico", List.of("texto_simple")));
+
+        verify(anthropicCliente, times(1)).generarJsonConImagenes(anyString(), anyString(), any(), eq(BorradorClaude.class));
+        verify(anthropicCliente, never()).generarJson(anyString(), anyString(), eq(BorradorClaude.class));
+        assertThat(capturador.getValue().getImagenesUsadas()).containsExactly(imagen);
+        // el archivo ya está en disco, así que la sincronización no debería intentar borrar la fila
+        verify(imagenRepositorio, never()).delete(any());
+    }
+
+    @Test
+    void generar_conImagenEnBaseQueYaNoEstaEnDisco_laDaDeBajaYNoLaManda() {
+        ImagenEjemploContenido imagenHuerfana = new ImagenEjemploContenido();
+        imagenHuerfana.setId(UUID.randomUUID());
+        imagenHuerfana.setFormato("texto_simple");
+        imagenHuerfana.setRutaArchivo("texto_simple/borrada.png");
+        imagenHuerfana.setMediaType("image/png");
+
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
+        when(perfilServicio.obtener()).thenReturn(perfilDePrueba());
+        when(ejemploRepositorio.findByFormatoDisponiblesParaUsuario("texto_simple", USUARIO_ID)).thenReturn(List.of());
+        when(almacenImagenes.listarArchivos("texto_simple")).thenReturn(List.of());
+        // primera llamada (sincronización, ve el huérfano y lo borra) vs. segunda llamada (ya
+        // sincronizado, una consulta real a la base ya no lo devolvería).
+        when(imagenRepositorio.findByFormatoOrderByCreadoEnDesc("texto_simple"))
+                .thenReturn(List.of(imagenHuerfana))
+                .thenReturn(List.of());
+        when(anthropicCliente.generarJson(anyString(), anyString(), eq(BorradorClaude.class)))
+                .thenReturn(new BorradorClaude("Un posteo con hook, sin links, y una pregunta al final. ¿Vos qué pensás?", null));
+        when(anthropicCliente.generarJson(anyString(), anyString(), eq(AutocriticaClaude.class)))
+                .thenReturn(new AutocriticaClaude(true, ""));
+        when(posteoRepositorio.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        servicio.generar(new GenerarContenidoSolicitud("liderazgo técnico", List.of("texto_simple")));
+
+        verify(imagenRepositorio).delete(imagenHuerfana);
+        verify(anthropicCliente, never()).generarJsonConImagenes(anyString(), anyString(), any(), eq(BorradorClaude.class));
+    }
+
+    @Test
+    void actualizarEstado_marcandoComoUsado_sumaPreferenciaAImagenesQueParticiparon() {
+        ImagenEjemploContenido imagen = new ImagenEjemploContenido();
+        imagen.setId(UUID.randomUUID());
+
+        PosteoGenerado posteo = new PosteoGenerado();
+        posteo.setUsuarioId(USUARIO_ID);
+        posteo.setFormato("texto_simple");
+        posteo.setTema("tema");
+        posteo.setContenidoGenerado("contenido");
+        posteo.setFormatosSolicitados(List.of("texto_simple"));
+        posteo.setImagenesUsadas(List.of(imagen));
+
+        UUID id = UUID.randomUUID();
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
+        when(posteoRepositorio.findByIdAndUsuarioId(id, USUARIO_ID)).thenReturn(Optional.of(posteo));
+        when(posteoRepositorio.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(preferenciaRepositorio.findByUsuarioIdAndImagenEjemploId(USUARIO_ID, imagen.getId())).thenReturn(Optional.empty());
+
+        servicio.actualizarEstado(id, "usado");
+
+        var capturador = ArgumentCaptor.forClass(ImagenEjemploPreferencia.class);
+        verify(preferenciaRepositorio).save(capturador.capture());
+        assertThat(capturador.getValue().getUsuarioId()).isEqualTo(USUARIO_ID);
+        assertThat(capturador.getValue().getImagenEjemploId()).isEqualTo(imagen.getId());
+        assertThat(capturador.getValue().getContador()).isEqualTo(1);
+    }
+
+    @Test
+    void marcarMeGusta_conPreferenciaExistente_incrementaElContador() {
+        UUID imagenId = UUID.randomUUID();
+        ImagenEjemploContenido imagen = new ImagenEjemploContenido();
+        imagen.setId(imagenId);
+        imagen.setFormato("meme");
+        imagen.setRutaArchivo("meme/a.png");
+        imagen.setMediaType("image/png");
+
+        ImagenEjemploPreferencia existente = new ImagenEjemploPreferencia();
+        existente.setUsuarioId(USUARIO_ID);
+        existente.setImagenEjemploId(imagenId);
+        existente.setContador(2);
+
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
+        when(imagenRepositorio.findById(imagenId)).thenReturn(Optional.of(imagen));
+        when(preferenciaRepositorio.findByUsuarioIdAndImagenEjemploId(USUARIO_ID, imagenId))
+                .thenReturn(Optional.of(existente));
+        when(preferenciaRepositorio.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        var resultado = servicio.marcarMeGusta(imagenId);
+
+        assertThat(existente.getContador()).isEqualTo(3);
+        assertThat(resultado.meGusta()).isTrue();
+        assertThat(resultado.contador()).isEqualTo(3);
+    }
+
+    @Test
+    void quitarMeGusta_borraLaPreferenciaYDevuelveContadorEnCero() {
+        UUID imagenId = UUID.randomUUID();
+        ImagenEjemploContenido imagen = new ImagenEjemploContenido();
+        imagen.setId(imagenId);
+        imagen.setFormato("meme");
+        imagen.setRutaArchivo("meme/a.png");
+        imagen.setMediaType("image/png");
+
+        ImagenEjemploPreferencia existente = new ImagenEjemploPreferencia();
+        existente.setUsuarioId(USUARIO_ID);
+        existente.setImagenEjemploId(imagenId);
+        existente.setContador(1);
+
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
+        when(imagenRepositorio.findById(imagenId)).thenReturn(Optional.of(imagen));
+        when(preferenciaRepositorio.findByUsuarioIdAndImagenEjemploId(USUARIO_ID, imagenId)).thenReturn(Optional.of(existente));
+
+        var resultado = servicio.quitarMeGusta(imagenId);
+
+        verify(preferenciaRepositorio).delete(existente);
+        assertThat(resultado.meGusta()).isFalse();
+        assertThat(resultado.contador()).isEqualTo(0);
+    }
+
+    @Test
+    void marcarMeGusta_conImagenInexistente_lanzaImagenEjemploNoEncontrada() {
+        UUID imagenId = UUID.randomUUID();
+        when(imagenRepositorio.findById(imagenId)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> servicio.marcarMeGusta(imagenId))
+                .isInstanceOf(ImagenEjemploNoEncontradaExcepcion.class);
+    }
+
+    @Test
+    void generarPromptDesdeYoutube_conTranscripcionDisponible_usaTranscripcionYFuenteEsTranscripcion() {
+        when(extractorYoutube.extraerIdVideo("https://youtu.be/abc12345678")).thenReturn("abc12345678");
+        when(extractorYoutube.obtenerContenido("abc12345678")).thenReturn(
+                new ExtractorYoutube.ContenidoVideo("Título del video", "Descripción", "transcripción completa del video"));
+        when(anthropicCliente.generarJson(anyString(), anyString(), eq(PromptGeneradoClaude.class)))
+                .thenReturn(new PromptGeneradoClaude("Prompt sugerido sobre el tema del video."));
+
+        var resultado = servicio.generarPromptDesdeYoutube("https://youtu.be/abc12345678");
+
+        assertThat(resultado.fuente()).isEqualTo("transcripcion");
+        assertThat(resultado.tituloVideo()).isEqualTo("Título del video");
+        assertThat(resultado.prompt()).isEqualTo("Prompt sugerido sobre el tema del video.");
+    }
+
+    @Test
+    void generarPromptDesdeYoutube_sinTranscripcionDisponible_caeAMetadataYFuenteEsMetadata() {
+        when(extractorYoutube.extraerIdVideo("https://youtu.be/abc12345678")).thenReturn("abc12345678");
+        when(extractorYoutube.obtenerContenido("abc12345678")).thenReturn(
+                new ExtractorYoutube.ContenidoVideo("Título del video", "Descripción", null));
+        when(anthropicCliente.generarJson(anyString(), anyString(), eq(PromptGeneradoClaude.class)))
+                .thenReturn(new PromptGeneradoClaude("Prompt sugerido más débil."));
+
+        var resultado = servicio.generarPromptDesdeYoutube("https://youtu.be/abc12345678");
+
+        assertThat(resultado.fuente()).isEqualTo("metadata");
     }
 }

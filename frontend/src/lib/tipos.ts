@@ -145,43 +145,63 @@ export interface PosteoGenerado {
   creadoEn: string;
 }
 
+// Refactor del generador de contenido (CAMBIOS.md, 21/08/2026): prompt sugerido desde un video de
+// YouTube + biblioteca de imágenes de ejemplo — carpeta compartida en disco que cura el
+// desarrollador, sin upload desde la app; cada usuario marca su propia preferencia ("me gusta").
+export interface PromptYoutubeRespuesta {
+  prompt: string;
+  fuente: "transcripcion" | "metadata";
+  tituloVideo: string;
+}
+
+export interface ImagenEjemplo {
+  id: string;
+  formato: string;
+  mediaType: string;
+  meGusta: boolean;
+  contador: number;
+  creadoEn: string;
+}
+
 // Refleja los DTOs de NetworkingControlador (documentacion/SPEC.md sección 10).
-export interface ContactoNetworking {
+// Tracker 1 — Contactos (CAMBIOS.md, 20/08/2026). Refleja com.proyecto.trackers.contactos.
+export type EtapaContacto = "objetivo" | "contactado" | "en_conversacion" | "activo" | "dormido";
+
+export interface Contacto {
   id: string;
   nombre: string;
-  apellido: string | null;
-  posicionActual: string | null;
-  empresaActual: string | null;
-  ubicacion: string | null;
-  urlLinkedin: string | null;
-  primeraConexion: string | null;
-  ultimaInteraccion: string | null;
-  nivelPrioridad: string;
-  scoreAlineacion: number | null;
-  tipoContacto: string | null;
-  empresaObjetivo: boolean;
-  origenConexion: string | null;
-  estadoRelacion: string;
+  contexto: string | null;
+  empresa: string | null;
+  relacion: string | null;
+  etapa: EtapaContacto;
+  ultimoContacto: string | null;
   proximaAccion: string | null;
-  fechaRecordatorio: string | null;
+  proximaAccionFecha: string | null;
+  canalPreferido: string | null;
   notas: string | null;
+  urlLinkedin: string | null;
+  scoreAlineacion: number | null;
   tags: string[] | null;
   actualizadoEn: string;
 }
 
-export interface ActualizarContactoDatos {
-  nivelPrioridad?: string | null;
-  tipoContacto?: string | null;
-  empresaObjetivo?: boolean | null;
-  origenConexion?: string | null;
-  estadoRelacion?: string | null;
+export interface CrearContactoDatos {
+  nombre: string;
+  contexto?: string | null;
+  empresa?: string | null;
+  relacion?: string | null;
+  etapa?: string | null;
+  ultimoContacto?: string | null;
   proximaAccion?: string | null;
-  fechaRecordatorio?: string | null;
+  proximaAccionFecha?: string | null;
+  canalPreferido?: string | null;
   notas?: string | null;
   tags?: string[] | null;
 }
 
-export interface InteraccionNetworking {
+export type ActualizarContactoDatos = Partial<CrearContactoDatos>;
+
+export interface InteraccionContacto {
   id: string;
   tipo: string;
   fecha: string;
@@ -219,6 +239,11 @@ export interface KeywordBusqueda {
   activa: boolean;
 }
 
+// Alta manual de una keyword propia (CAMBIOS.md, 21/08/2026) — origen "manual" la distingue de las generadas por IA.
+export interface CrearKeywordDatos {
+  keyword: string;
+}
+
 export interface AnalizarOfertaDatos {
   texto: string | null;
   url: string | null;
@@ -232,59 +257,54 @@ export interface AnalisisOferta {
   recomendacionContacto: string;
 }
 
+// Tracker 2 — Candidaturas laborales (CAMBIOS.md, 20/08/2026). Refleja com.proyecto.trackers.candidaturas.
+export type EtapaCandidatura = "aplicado" | "primera_entrevista" | "tecnica" | "final" | "oferta" | "rechazo";
+
 export interface Candidatura {
   id: string;
   empresa: string;
   puesto: string;
-  plataformaOrigen: string | null;
+  fuente: string | null;
+  etapa: EtapaCandidatura;
+  fechaAplicacion: string | null;
+  proximaAccion: string | null;
+  proximaAccionFecha: string | null;
+  salarioRango: string | null;
   urlOferta: string | null;
-  modalidad: string | null;
-  ubicacion: string | null;
-  pais: string | null;
-  region: string | null;
-  rangoSalarial: string | null;
-  scoreCompatibilidad: number | null;
-  estado: string;
-  etapaActual: string | null;
-  nivelInteres: string;
-  fechaPostulacion: string | null;
-  fechaUltimaActualizacion: string;
-  fechaProximoPaso: string | null;
   contactoId: string | null;
+  contactoNombre: string | null;
+  notas: string | null;
+  scoreCompatibilidad: number | null;
   tipoContacto: string | null;
   valorContacto: string | null;
   recomendacionContacto: string | null;
-  mensajeEnviado: string | null;
-  cvVersion: string | null;
-  notas: string | null;
+  actualizadoEn: string;
 }
 
 export interface CrearCandidaturaDatos {
   empresa: string;
   puesto: string;
-  plataformaOrigen?: string | null;
+  fuente?: string | null;
+  etapa?: string | null;
+  fechaAplicacion?: string | null;
+  proximaAccion?: string | null;
+  proximaAccionFecha?: string | null;
+  salarioRango?: string | null;
   urlOferta?: string | null;
-  modalidad?: string | null;
-  ubicacion?: string | null;
-  pais?: string | null;
-  region?: string | null;
-  rangoSalarial?: string | null;
+  contactoId?: string | null;
+  notas?: string | null;
   scoreCompatibilidad?: number | null;
   tipoContacto?: string | null;
   valorContacto?: string | null;
   recomendacionContacto?: string | null;
 }
 
-export interface ActualizarCandidaturaDatos {
-  estado?: string | null;
-  etapaActual?: string | null;
-  nivelInteres?: string | null;
-  fechaPostulacion?: string | null;
-  fechaProximoPaso?: string | null;
-  contactoId?: string | null;
-  mensajeEnviado?: string | null;
-  cvVersion?: string | null;
-  notas?: string | null;
+export type ActualizarCandidaturaDatos = Partial<CrearCandidaturaDatos>;
+
+export interface ResumenCandidaturas {
+  total: number;
+  activas: number;
+  tasaAvancePorcentaje: number;
 }
 
 export interface EventoCandidatura {
@@ -294,3 +314,35 @@ export interface EventoCandidatura {
   detalle: string | null;
   creadoEn: string;
 }
+
+// Tracker 3 — Contenido que posteamos (CAMBIOS.md, 20/08/2026). Refleja com.proyecto.trackers.contenido.
+export type EstadoItemContenido = "idea" | "borrador" | "en_revision" | "programado" | "publicado";
+
+export interface ItemContenido {
+  id: string;
+  titulo: string;
+  plataforma: string | null;
+  estado: EstadoItemContenido;
+  formato: string | null;
+  fechaProgramada: string | null;
+  fechaPublicada: string | null;
+  urlPublicado: string | null;
+  notasBorrador: string | null;
+  contactoId: string | null;
+  contactoNombre: string | null;
+  actualizadoEn: string;
+}
+
+export interface CrearItemContenidoDatos {
+  titulo: string;
+  plataforma?: string | null;
+  estado?: string | null;
+  formato?: string | null;
+  fechaProgramada?: string | null;
+  fechaPublicada?: string | null;
+  urlPublicado?: string | null;
+  notasBorrador?: string | null;
+  contactoId?: string | null;
+}
+
+export type ActualizarItemContenidoDatos = Partial<CrearItemContenidoDatos>;

@@ -646,3 +646,829 @@
 
 **Bloqueos o dudas (si aplica):**
 - Ninguno.
+
+---
+
+## [20/08/2026] — Reconstrucción completa: tres trackers (Contactos, Candidaturas, Contenido)
+
+**Hecho:**
+- Pedido explícito del usuario: eliminar todo tracker existente (Networking y Candidaturas viejos,
+  backend y frontend) y reconstruir tres trackers independientes con base visual/técnica
+  compartida pero datos propios — Contactos, Candidaturas laborales, Contenido que posteamos —
+  accesibles desde una page nueva `/trackers` que deja elegir cuál usar. Antes de codear se
+  presentó un plan de datos/estructura y se esperó confirmación (`AskUserQuestion` para dos
+  decisiones: qué hacer con el módulo Ofertas existente, y si mantener las funciones de IA); el
+  usuario confirmó "mantenerlo separado, sin tocar" para Ofertas y "mantener la IA como capa
+  extra" para score de alineación / mensajes de reconexión / score de compatibilidad.
+- **Backend** — paquete nuevo `com.proyecto.trackers.{contactos,candidaturas,contenido}`,
+  migración `V11__reconstruir_trackers.sql` (dropea las tablas viejas de `networking` y
+  `candidaturas`, crea `tracker_contactos`, `tracker_contactos_interacciones`,
+  `tracker_candidaturas`, `tracker_candidaturas_eventos`, `tracker_contenido`, todas con
+  `usuario_id` y FKs opcionales `contacto_id` en candidaturas/contenido). Cada tracker es
+  Entity → Repository → dto → Servicio → Controlador, con CRUD completo (crear/listar/obtener/
+  actualizar parcial incluido cambio de etapa/eliminar). Se portó `ImportadorConnectionsCsv` y
+  `CalculadoraScoreAlineacion` desde el `networking` viejo (adaptados al esquema nuevo: contactos
+  importados por CSV entran en etapa `"contactado"`, no `"objetivo"`) y se agregó
+  `CandidaturaServicio.resumen()` (total/activas/tasa de avance). Se eliminó por completo
+  `com.proyecto.networking` y las clases de candidatura de `com.proyecto.ofertas` (el resto del
+  módulo Ofertas — búsqueda, keywords, análisis de oferta con IA — quedó intacto). `ManejadorExcepciones`
+  actualizado a las excepciones nuevas.
+- **Frontend** — `lib/tipos.ts` con los tipos de los tres trackers; proxies en
+  `app/api/trackers/{contactos,candidaturas,contenido}/**` (incluido el multipart de importar
+  CSV); componentes compartidos `components/trackers/TableroKanban.tsx` (tablero genérico por
+  columnas, reutilizado por los tres) y `ToggleVista.tsx` (selector tablero/tabla o agenda/tablero
+  vía searchParam, para que la vista sobreviva a un refresh); por tracker: formulario de alta
+  colapsable, tablero, tabla (Contactos/Candidaturas) o agenda cronológica (Contenido, en vez de
+  grilla de mes — con pocos ítems por usuario una lista ordenada por fecha se lee más rápido y
+  evita construir un calendario completo), ficha de detalle con edición/eliminación. El contacto
+  vinculado en Candidaturas y Contenido se elige de un `<select>` poblado con los contactos
+  existentes, nunca se retipea. `app/trackers/page.tsx` es el hub con las tres cards de entrada.
+  `BarraNavegacion.tsx`: el link muerto "Networking" (apuntaba a una ruta ya borrada) se reemplaza
+  por "Trackers" → `/trackers`.
+- Colores de acento nuevos en `globals.css`/`documentacion/DISENO.md`: Candidaturas `#0F7A6B`
+  (teal), Contenido `#6B4A99` (violeta); Contactos reusa el azul primario. Separados a propósito
+  de los colores de estado (verde/ámbar) — son acento de identidad de sección, no semántica.
+- **Verificado**: backend — `mvn test` 69/69 verdes; frontend — `tsc --noEmit`/`eslint`/`next
+  build` limpios (28 rutas generadas, ninguna referencia a las rutas viejas eliminadas). Backend
+  reiniciado en caliente: Flyway aplicó `V11` sin errores sobre la base existente. Verificación
+  funcional end-to-end con Playwright contra el sistema real corriendo (login real, no mocks):
+  hub, tablero/tabla/ficha de Contactos, tablero/tabla/resumen/ficha de Candidaturas (con contacto
+  vinculado visible), agenda/tablero/ficha de Contenido (con contacto vinculado visible), mover de
+  etapa vía `<select>` en el tablero (confirmado: el contador de columna se actualiza), alta de
+  contacto vía formulario (confirmado: aparece en la columna correcta), CRUD completo probado
+  también por API directa (crear/listar/actualizar/eliminar en los tres, `204` en los deletes).
+  Vista mobile (390px) del tablero de Contactos: columnas se apilan en una sola columna, todo
+  legible y accionable. Sin errores de consola ni de página durante toda la corrida. Datos de
+  prueba borrados al terminar.
+
+**Decisiones técnicas tomadas:**
+- **Ofertas queda completamente separado**: el usuario lo pidió explícito ("mantenerlo separado,
+  sin tocar"). El único acoplamiento que queda es que "Guardar como candidatura" desde Ofertas
+  hace `POST /api/trackers/candidaturas` — un llamado a la API pública del tracker, no una
+  dependencia de código entre paquetes.
+- **La IA queda como capa opcional sobre el esquema simplificado**: `scoreAlineacion` en Contacto
+  y `scoreCompatibilidad`/`tipoContacto`/`valorContacto`/`recomendacionContacto` en Candidatura
+  siguen existiendo, pero nada los hace obligatorios — un contacto o candidatura creados a mano
+  simplemente no los tienen (quedan `null`), y la ficha los muestra solo si están presentes.
+- **Alta vía formulario colapsable, no modal**: evita construir un componente de modal
+  (focus trap, overlay, centrado) para un caso de uso simple, y en mobile un formulario que empuja
+  el contenido hacia abajo funciona mejor que un modal centrado.
+- **`TableroKanban` es un componente genérico compartido**: recibe columnas + items + cómo
+  renderizar cada card, en vez de repetir la grilla de tablero en cada uno de los tres trackers —
+  es la "base técnica coherente" que pidió el pedido original, aplicada donde realmente hay
+  duplicación real (la mecánica de agrupar-por-columna), no forzada en las partes que sí difieren
+  entre trackers (campos de cada card, columnas del `<table>`).
+
+**Pendiente / próximos pasos:**
+- Ninguno específico para este pedido — los tres trackers están completos y verificados.
+  Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
+
+---
+
+## [21/08/2026] — Logo de marca·personal en login y registro
+
+**Hecho:**
+- Pedido puntual: mostrar el logo de la marca en las pantallas de login y registro. La app no
+  tiene un logo en imagen — la marca es el wordmark tipográfico "marca·personal" que ya usa
+  `BarraNavegacion.tsx` (`font-display`, negrita, `·` como separador). Se agregó ese mismo
+  wordmark, en blanco y a mayor tamaño (`text-2xl`) por tratarse del momento principal de marca en
+  la pantalla (no un ítem de navegación secundario), centrado arriba de la card del formulario en
+  `app/login/page.tsx` y `app/registro/page.tsx` — ambas comparten el fondo `.landing-hero`, así
+  que el wordmark en blanco tiene contraste suficiente sin tocar el degradé. Enlaza a `/`.
+- **Verificado**: `tsc --noEmit` limpio. Con Playwright: wordmark visible y centrado en ambas
+  páginas, legible sobre el degradé oscuro, sin romper el layout de la card.
+
+**Pendiente / próximos pasos:**
+- Ninguno. Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
+
+---
+
+## [21/08/2026] — Refactor del generador de contenido: YouTube → prompt, biblioteca de imágenes de ejemplo, historial a su propia ruta
+
+**Hecho:**
+- Pedido del usuario, acordado por chat antes de codear (sin plan escrito formal esta vez, pero
+  con dos rondas de aclaración): la pantalla de `/contenido` pasa a dividirse en dos columnas.
+  Izquierda: pegar un link de YouTube genera (opcionalmente) un prompt de tema editable — no
+  reemplaza escribir el tema a mano, es una sugerencia. Derecha: formato(s) a generar + una
+  biblioteca de imágenes de ejemplo curadas por el usuario, que el backend usa automáticamente
+  como referencia visual real al generar. El historial (acá y en el Auditor de perfil) pasa de
+  estar inline en la página a un botón "Ver historial" arriba a la derecha que lleva a una ruta
+  propia.
+- **YouTube → prompt** (`com.proyecto.contenido.youtube.ExtractorYoutube`): no existe una API
+  oficial para bajar la transcripción de un video ajeno sin ser su dueño, así que se lee la
+  página pública del video y se extrae el JSON embebido `ytInitialPlayerResponse` (misma técnica
+  no oficial que usan las libs de "youtube transcript" más conocidas) — un parser por conteo de
+  llaves (`encontrarCierreJson`), no una regex frágil, para no cortar el JSON si `};` aparece
+  dentro de un string. Si hay subtítulos, se usa la transcripción completa (recortada a 12.000
+  caracteres); si no, se cae a título + descripción del video (vienen en el mismo JSON, sin
+  request extra). `POST /api/contenido/youtube/prompt` le pasa ese contenido a Claude para
+  sintetizar un prompt de tema, y devuelve también `fuente` ("transcripcion" | "metadata") para
+  que el frontend avise si la señal es más débil. Probado en vivo contra YouTube real (sin
+  ANTHROPIC_API_KEY configurada en este entorno): la extracción llega hasta el llamado a Claude y
+  falla ahí con 503 esperado — confirma que el fetch + parseo de YouTube funciona de punta a
+  punta.
+- **Biblioteca de imágenes de ejemplo**: tabla nueva `imagenes_ejemplo_contenido` (formato, pilar
+  opcional, archivo en filesystem local — `AlmacenImagenesEjemplo`, sin integración a storage en
+  la nube) + `posteo_generado_imagenes` (qué imágenes participaron de cada generación). A
+  diferencia de la biblioteca de ejemplos de texto, acá no hay semilla compartida: cada imagen es
+  siempre del usuario que la subió. `ContenidoServicio.generarParaFormato` selecciona hasta 4
+  imágenes por formato (`SelectorImagenesEjemplo`, ordenado por `vecesUsadaEnPosteoGustado` desc
+  y de ahí por más recientes) y arma el mensaje a Claude como contenido multimodal
+  (`AnthropicCliente.generarJsonConImagenes`, nuevo método que reutiliza el mismo parseo de JSON
+  que la versión de solo texto). Cuando un posteo se marca "usado", además de alimentar la
+  biblioteca de ejemplos de texto (ya existía), cada imagen que participó de esa generación suma
+  1 a su contador — la semilla de un futuro sistema de scoring de imágenes (explícitamente fuera
+  de alcance de este pedido, el usuario lo pidió "para más adelante"), no el scoring en sí.
+  Endpoints nuevos: `POST/GET /api/contenido/imagenes-ejemplo`, `DELETE .../{id}`,
+  `GET .../{id}/archivo` (sirve el binario, chequeo de dueño).
+- **Historial → ruta propia**: `/contenido/historial` y `/perfil/historial` (nuevas), con un
+  `BotonVerHistorial` compartido. `/perfil/page.tsx` sigue trayendo el historial completo
+  server-side (necesario como guard de sesión real — antes esa fetch era lo único que autenticaba
+  la página, y `FormularioAuditoria` no necesita datos propios) pero solo muestra la última
+  auditoría como referencia rápida al lado del botón, el resto vive detrás del link. Los
+  historiales "por fila" de Candidaturas/Contactos (eventos/interacciones dentro de la ficha de
+  cada uno) quedaron sin tocar — no compiten por espacio en una lista principal como estos dos.
+- **Verificado**: backend — `mvn test` 85/85 verdes (incluye tests nuevos de
+  `SelectorImagenesEjemplo`, `ExtractorYoutube` con URLs reales de distintos formatos y el parser
+  de JSON/XML por conteo de llaves y regex, y la rama de imágenes/YouTube de
+  `ContenidoServicioTest`). Frontend — `tsc`/`eslint`/`next build` limpios (36 rutas). Backend
+  reiniciado en caliente: Flyway aplicó `V12` sin errores. Verificación funcional con Playwright
+  contra el sistema real: layout de dos columnas en `/contenido`, error visible al pegar un link
+  que no es de YouTube, subida y listado de una imagen de ejemplo, navegación a
+  `/contenido/historial` y `/perfil/historial` y vuelta, vista mobile de `/contenido` (las dos
+  columnas se apilan, todo usable). Sin errores de consola ni de página. Probado también por API
+  directa: subir/listar/servir/eliminar imagen (204 en el delete), YouTube con URL inválida (400)
+  y con un video real de YouTube. Datos de prueba borrados al terminar.
+
+**Decisiones técnicas tomadas:**
+- **Extracción de YouTube es no oficial y se documenta como tal** (javadoc de
+  `ExtractorYoutube`): no hay forma oficial de bajar la transcripción de un video ajeno sin
+  OAuth del dueño del canal. Es la misma técnica que usan las herramientas de código abierto más
+  usadas para esto — puede romperse si YouTube cambia el HTML de la página del video.
+- **Selección de imágenes 100% automática, sin elegir a mano en cada generación**: igual que ya
+  pasa con los ejemplos de texto — se cura la biblioteca una vez, el sistema decide qué mandar en
+  cada corrida. Mantiene la curación (actividad de biblioteca) separada de la generación puntual.
+- **Filesystem local para las imágenes, no storage en la nube**: coherente con que el resto del
+  proyecto no tiene ninguna integración cloud — csv de contactos también es todo local. Documentado
+  en `AlmacenImagenesEjemplo` como la limitación a resolver si el proyecto se despliega en un
+  entorno con filesystem efímero.
+- **`AnthropicCliente` se refactorizó sin tocar ninguna firma pública existente**: se extrajo un
+  `enviarMensaje`/`parsearJson` privados compartidos y se agregaron métodos nuevos
+  (`generarJsonConImagenes`) en vez de modificar `generarTexto`/`generarJson` — evita romper a los
+  otros tres módulos que ya los usaban (auditor, ofertas, el propio generador de contenido en su
+  rama sin imágenes).
+
+**Pendiente / próximos pasos:**
+- El sistema de scoring de imágenes real (más allá del contador simple actual) queda para un
+  pedido futuro, tal como lo planteó el usuario.
+- Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
+
+---
+
+## [21/08/2026] — Ajuste: imágenes de ejemplo pasan a su propia ruta
+
+**Hecho:**
+- Pedido puntual sobre el refactor anterior: la biblioteca de imágenes de ejemplo (que había
+  quedado inline en la columna derecha de `/contenido`, al lado del botón "Generar contenido")
+  pasa a un botón "Imágenes de ejemplo →" que lleva a `/contenido/imagenes-ejemplo` — mismo
+  patrón que "Ver historial", ambos botones ahora uno al lado del otro debajo del título.
+  `BotonVerHistorial` se generalizó a `BotonEnlaceSecundario` (recibe `etiqueta` en vez de tenerla
+  hardcodeada) para no duplicar casi el mismo componente. `BibliotecaImagenesEjemplo` perdió su
+  propio `<h2>`/párrafo explicativo (quedaban duplicados con el `<h1>`/intro de la página nueva).
+- **Verificado**: `tsc`/`eslint`/`next build` limpios (33 rutas). Con Playwright: los dos botones
+  aparecen juntos, el click a "Imágenes de ejemplo" navega correctamente y la página muestra el
+  selector de formato, el formulario de carga y la grilla de imágenes ya subidas.
+
+**Pendiente / próximos pasos:**
+- Ninguno. Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
+
+---
+
+## [21/08/2026] — Rediseño: imágenes de ejemplo pasan de "upload por usuario" a "carpeta compartida + preferencia por usuario"
+
+**Hecho:**
+- El usuario planteó el problema correcto sobre el diseño anterior (upload por usuario a través
+  de la app): quería que él mismo curara las imágenes a mano en disco, pero que cada usuario final
+  pudiera tener su propia señal de "esto me gusta" sin duplicar el archivo físico por usuario. Se
+  resolvió igual que ya resuelve `EjemploContenido` con el texto (semilla compartida + aprobación
+  personal), pero un paso más allá: acá no hay semilla vs. personal, es **un solo archivo
+  compartido + una tabla de preferencias por usuario** que solo tiene fila cuando hubo una señal
+  positiva real (nunca se persiste un "no me gusta").
+- **Backend**: `ImagenEjemploContenido` perdió `usuarioId`, `pilarContenido` y su contador propio
+  — ahora es solo `formato + rutaArchivo (única) + mediaType`, sincronizada automáticamente contra
+  `backend/storage/imagenes-ejemplo/<formato>/` (`ContenidoServicio.sincronizarDesdeDisco`, se
+  corre antes de listar o de generar para ese formato): un archivo nuevo copiado a mano crea su
+  fila sola, uno borrado da de baja su fila sola — no hay ningún paso manual además de
+  copiar/borrar el archivo. Se agregó `ImagenEjemploPreferencia` (tabla nueva
+  `imagen_ejemplo_preferencias`, única por `usuario_id + imagen_ejemplo_id`, con `contador`) — el
+  mismo contador suma tanto con un "me gusta" manual como cuando un posteo que usó esa imagen se
+  marca "usado" (`ContenidoServicio.actualizarEstado`). `AlmacenImagenesEjemplo` pasó de
+  guardar-archivo-subido a listar-archivos-de-una-carpeta (sin upload, sin per-usuario).
+  `SelectorImagenesEjemplo` ahora ordena por la preferencia de CADA usuario puntual (no un
+  contador global) y cae a "más reciente" si el usuario todavía no marcó ninguna. Se sacaron los
+  endpoints de subir/eliminar imagen; se agregaron `POST`/`DELETE
+  /api/contenido/imagenes-ejemplo/{id}/me-gusta`. Migración `V13` (drop+recreate de las tres
+  tablas involucradas — datos de desarrollo, sin necesidad de migrar filas reales).
+- **Frontend**: `BibliotecaImagenesEjemplo` perdió el formulario de carga — ahora es una galería
+  de solo lectura con un botón "♡ Me gusta"/"♥ Te gusta" por imagen (toggle). El mensaje de
+  "sin imágenes" indica la ruta de carpeta a usar en vez de invitar a subir un archivo.
+- **Verificado**: backend — `mvn test` 88/88 verdes (incluye tests nuevos de sincronización
+  disco↔base en ambas direcciones — alta y baja — y de `marcarMeGusta`/`quitarMeGusta`). Frontend
+  — `tsc`/`eslint`/`next build` limpios (33 rutas). Probado con un archivo real copiado a mano en
+  `backend/storage/imagenes-ejemplo/meme/`: aparece solo al listar, se sirve con el content-type
+  correcto, "me gusta" incrementa el contador en cada click, "quitar me gusta" lo vuelve a 0, y
+  borrar el archivo del disco lo hace desaparecer de la lista en la siguiente consulta — sin
+  reiniciar nada. Verificado también en el navegador con Playwright: la galería muestra la imagen
+  descubierta y el botón cambia de estado visualmente al togglear.
+- **Nota operativa**: durante esta sesión un `rm -rf .next` corrido mientras el servidor de
+  desarrollo del frontend seguía corriendo en otro proceso lo dejó en un estado roto (las
+  llamadas a `/api/auth/login` volvían 401 sin siquiera llegar al backend) — se resolvió matando
+  el proceso de `next dev` y arrancándolo de nuevo limpio. Para la próxima: si hay un `next dev`
+  corriendo en background, no correr `rm -rf .next` en la misma carpeta antes de un build; matar
+  el dev server primero o usar un working directory / build separado.
+
+**Decisiones técnicas tomadas:**
+- **La preferencia es una tabla aparte de la imagen, no una columna en ella**: es la única forma
+  de tener "una imagen, muchas preferencias personales" sin duplicar el archivo — mismo principio
+  que ya usa la tabla de contactos vinculados a candidaturas/contenido (referencia, no copia).
+- **El contador nunca persiste "no me gusta"**: una fila ausente ya significa "sin preferencia
+  todavía", agregar una fila con contador 0 o un booleano `false` sería redundante y generaría
+  una fila por cada imagen×usuario existente sin aportar información nueva.
+- **Sincronización lazy (al listar/generar), no un job en el arranque**: más simple, se
+  autocorrige solo, y en un sistema de uso personal la carpeta no cambia con la frecuencia
+  suficiente como para justificar un watcher de filesystem.
+
+**Pendiente / próximos pasos:**
+- Ninguno. Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
+
+---
+
+## [21/08/2026] — Refactor del módulo Ofertas: pantalla dividida, keywords propias, tope de 10, análisis a su propia ruta
+
+**Hecho:**
+- Plan acordado por chat antes de codear. Cuatro cambios sobre `/ofertas`:
+  1. **Keywords propias**: `PanelKeywords` gana un input + "+ Agregar" para cargar una keyword a
+     mano (`origen: "manual"` — antes el `origen` era exclusivamente lo que devolvía Claude,
+     comentario textual "el usuario nunca las escribe a mano" en varios lugares del código, que
+     ahora solo aplica a las generadas por IA). Se puede eliminar con una × junto a cada una;
+     `KeywordServicio.eliminar` valida `origen == "manual"` antes de borrar — las de IA se siguen
+     gestionando solas (regenerar, desactivación automática por bajo rendimiento), sin tocar ese
+     mecanismo. Endpoints nuevos: `POST /api/ofertas/keywords`, `DELETE /api/ofertas/keywords/{id}`.
+  2. **Un solo botón "Buscar"**: se sacó el `<form method="get">` con "Filtrar" que buscaba solo
+     al cargar la página vía `searchParams`. Ahora la búsqueda es una acción explícita de cliente
+     (`PanelBusquedaOfertas`, nuevo componente) — el botón queda deshabilitado hasta que haya al
+     menos una keyword activa (IA o manual); los filtros de región/país/plataforma no bloquean
+     porque ya tienen default "Todas". Como la búsqueda pasó de servidor a cliente, se agregó el
+     proxy `GET /api/ofertas/buscar` que antes no existía (la página le pegaba directo al backend
+     desde el server component).
+  3. **Tope de 10 ofertas por búsqueda**: no existía ningún límite en todo el pipeline de
+     `BuscadorOfertasServicio` (combinaba todas las fuentes, cacheaba todo, devolvía todo). Se
+     agregó `MAXIMO_OFERTAS_POR_BUSQUEDA = 10`, aplicado sobre `combinadas` (ordenadas por score
+     descendente) **antes** de guardar en caché — así una búsqueda por esa combinación de
+     keywords+filtros nunca cachea ni devuelve más de 10. El conteo de "relevantes" que decide si
+     hace falta recurrir a fuentes secundarias sigue usando el total sin capar, para no alterar
+     esa decisión. Frontend: pantalla dividida en dos columnas (grid con una columna de 1px como
+     línea divisoria, `hidden lg:block` en mobile) y resultados paginados de a 5 (client-side,
+     con el tope de 10 alcanza con 1-2 páginas).
+  4. **Análisis puntual a su propia ruta**: `FormularioAnalisis` salió de `/ofertas` y pasó a
+     `/ofertas/analizar`, con un botón "Analizar oferta puntual →" (mismo `BotonEnlaceSecundario`
+     ya generalizado en el refactor de Contenido) al lado de "Ver candidaturas".
+- **Verificado**: backend — `mvn test` 94/94 verdes (`BuscadorOfertasServicio` no tenía ningún
+  test antes de este cambio; se agregaron cubriendo el tope de 10 y el caso sin keywords activas;
+  `KeywordServicioTest` sumó los casos de alta/baja manual, incluido el rechazo de borrar una
+  keyword de IA). Frontend — `tsc`/`eslint`/`next build` limpios (36 rutas). Probado en vivo
+  contra Arbeitnow real (sin mocks): agregar/quitar keyword propia por la UI, "Buscar" deshabilitado
+  sin keywords y habilitado con al menos una, resultado real capado a exactamente 10, paginado
+  5+5 en dos páginas con "Anterior"/"Siguiente" (deshabilitados en los extremos), navegación a
+  `/ofertas/analizar` y vuelta, vista mobile (las columnas se apilan sin la línea divisoria).
+
+**Decisiones técnicas tomadas:**
+- **Las keywords de IA no ganan un toggle manual**: el pedido era agregar keywords propias, no
+  gestionar las automáticas a mano — tocar ese mecanismo no estaba pedido y hubiese sido más
+  cambio del necesario.
+- **El tope se aplica antes de cachear, no solo al devolver**: si se capara después de leer la
+  caché, una búsqueda ya cacheada con más de 10 (de antes de este cambio) seguiría devolviendo
+  más hasta que expire — capar antes de guardar hace que el propio caché nunca contenga de más,
+  consistente con "el sistema no puede buscar más de 10 ofertas" tal como lo pidió el usuario.
+- **Paginado 100% client-side sobre el resultado ya capado**: con el tope de 10 no vale la pena
+  agregarle `page`/`size` al endpoint del backend — es más simple partir un array de a lo sumo 10
+  elementos en el navegador.
+
+**Pendiente / próximos pasos:**
+- Ninguno. Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
+
+---
+
+## [21/08/2026] — Ajuste: botones a otras páginas pasan a una barra lateral fija
+
+**Hecho:**
+- Pedido puntual: en las páginas que tenían botones debajo del título llevando a otras rutas de
+  la misma sección (`/contenido`: "Imágenes de ejemplo", "Ver historial"; `/perfil`: "Ver
+  historial"; `/ofertas`: "Analizar oferta puntual", "Ver candidaturas"), esos botones pasan a una
+  barra lateral. Componente nuevo `BarraLateralSeccion` (client, usa `usePathname` para resaltar
+  el enlace activo): en desktop (`lg:`) es una columna angosta a la izquierda del contenido,
+  `sticky top-6` así queda fija al scrollear sin taparse con la barra de navegación principal (no
+  usa `position: fixed`, vive en el flujo normal — evita el cálculo manual de offset contra la
+  altura de `BarraNavegacion`); en mobile colapsa a una fila horizontal de pills con scroll, para
+  no perder el acceso a esas páginas donde no hay espacio para una columna fija.
+  `BotonEnlaceSecundario` quedó sin ningún uso tras el cambio y se borró (no tenía sentido
+  mantener un componente muerto).
+- Las tres páginas pasaron de `<main class="mx-auto max-w-* space-y-* ...">` con los botones en
+  una fila bajo el `<h1>`, a un layout `flex flex-col lg:flex-row` (columna en mobile, fila en
+  desktop) con `BarraLateralSeccion` + `<main>` con el contenido de siempre.
+- **Verificado**: `tsc`/`eslint`/`next build` limpios (36 rutas, sin cambios de rutas). Con
+  Playwright: las tres páginas muestran la sidebar con el enlace activo resaltado en azul, click
+  en "Historial" navega y resalta el nuevo activo; en mobile (390px) la fila horizontal de pills
+  queda arriba y el contenido se apila debajo a ancho completo. Un primer intento sin
+  `flex-col`/`lg:flex-row` en el contenedor dejaba todo en fila también en mobile (el contenido
+  principal quedaba aplastado en una columna angosta) — se corrigió antes de darlo por terminado.
+
+**Pendiente / próximos pasos:**
+- Ninguno. Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
+
+---
+
+## [21/08/2026] — Ajuste: se sacan los links "← Volver" de las sub-páginas, se navega solo con las barras
+
+**Hecho:**
+- Pedido puntual: la barra de navegación (principal + la lateral de sección agregada en el ajuste
+  anterior) tiene que ser el único mecanismo para moverse entre páginas — nada de un link de
+  "volver atrás". Se agregó `BarraLateralSeccion` también a las 4 sub-páginas que hasta ahora
+  tenían un `← Volver a X` (`/contenido/historial`, `/contenido/imagenes-ejemplo`,
+  `/perfil/historial`, `/ofertas/analizar`) y se sacó ese link — ahora esas páginas muestran la
+  misma barra lateral que su página principal, con el ítem correspondiente resaltado como activo.
+- Las listas de enlaces por sección, que antes estaban declaradas sueltas en cada `page.tsx`,
+  se centralizaron en `frontend/src/lib/navegacion-secciones.ts` (`ENLACES_CONTENIDO`,
+  `ENLACES_PERFIL`, `ENLACES_OFERTAS`) — evita que la página principal y sus sub-páginas terminen
+  mostrando listas ligeramente distintas si se edita una y no la otra.
+- **Verificado**: `tsc`/`eslint`/`next build` limpios (36 rutas, sin cambios de rutas). Con
+  Playwright: las 4 sub-páginas tienen cero apariciones del texto "Volver", muestran la barra de
+  navegación principal + la lateral de sección con el ítem activo resaltado en azul.
+
+**Pendiente / próximos pasos:**
+- Ninguno. Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
+
+---
+
+## [21/08/2026] — Los trackers dejan de tener sección propia; nace el módulo Networking
+
+**Hecho:**
+- Pedido puntual: `/trackers` (el hub con las tres cards) desaparece — cada tracker pasa a vivir
+  dentro de la sección a la que conceptualmente pertenece, en vez de competir por su propio lugar
+  en la nav:
+  - Tracker de contenido: `/trackers/contenido` → `/contenido/tracker`, con entrada "Tracker" en
+    `ENLACES_CONTENIDO` (la barra lateral de la sección Contenido).
+  - Tracker de candidaturas: `/trackers/candidaturas` → `/ofertas/candidaturas`, reusando la
+    entrada "Ver candidaturas" que `ENLACES_OFERTAS` ya tenía (antes apuntaba a la ruta vieja).
+  - Tracker de contactos: no tenía una sección natural donde encajar, así que nace el módulo
+    **Networking** (`/trackers/contactos` → `/networking`), nuevo ítem en `BarraNavegacion`
+    reemplazando a "Trackers". Por ahora tiene adentro únicamente el tracker (sin barra lateral
+    propia — no tiene sentido una barra de un solo ítem), pero es el lugar natural para sumar más
+    funciones de networking más adelante.
+  - Se borró `/trackers` completo (el hub y las tres rutas viejas). Los componentes internos
+    (`components/trackers/**`) no se movieron — son detalle de implementación, no rutas; solo se
+    actualizaron los links hardcodeados (`router.push`, `<Link href>`) que apuntaban a las rutas
+    viejas, en `FichaCandidatura`, `FichaContacto`, `FichaItemContenido`, `TableroCandidaturas`,
+    `TablaCandidaturas`, `TableroContactos`, `TablaContactos`, `TableroContenido`,
+    `AgendaContenido`, y `ToggleVista` (prop `base`) en las tres páginas movidas.
+  - Las rutas del backend (`/api/trackers/**`) no cambiaron — esto es 100% una reorganización de
+    páginas del frontend, cero tocado en el backend.
+- **Verificado**: `tsc`/`eslint`/`next build` limpios (35 rutas — 4 menos que las 39 que hubiese
+  habido sin la consolidación, porque `/trackers` y sus 5 páginas desaparecen y se agregan 6
+  nuevas dentro de sus secciones). Con Playwright: `GET /trackers` devuelve 404, "Networking"
+  reemplaza a "Trackers" en la barra principal, `/contenido/tracker` y `/ofertas/candidaturas`
+  muestran la barra lateral de su sección con el ítem correcto resaltado, y un flujo completo
+  crear→ver ficha→eliminar contacto en `/networking` navega correctamente a
+  `/networking/{id}` y de vuelta a `/networking`.
+
+**Decisiones técnicas tomadas:**
+- **Los componentes no se movieron, solo las rutas**: `components/trackers/**` sigue existiendo
+  con ese nombre — es un detalle de organización de código, no algo que el usuario ve, así que
+  moverlo/renombrarlo hubiese sido churn sin beneficio real para este pedido.
+- **Networking sin barra lateral propia todavía**: con un solo ítem adentro, una barra lateral de
+  una sola entrada no aporta nada — se agrega el día que haya un segundo ítem que justifique la
+  navegación secundaria.
+
+**Pendiente / próximos pasos:**
+- Ninguno. Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
+
+---
+
+## [21/08/2026] — Ajuste: la barra lateral queda en la misma posición en todas las páginas
+
+**Hecho:**
+- Bug de layout: cada página envolvía la fila `sidebar + contenido` en su propio
+  `mx-auto max-w-Nxl` (4xl en Perfil, 6xl en Contenido/Ofertas-analizar/Candidaturas, 7xl en
+  Ofertas) — como esa fila se centraba como unidad con un ancho distinto por página, la sidebar
+  (primer hijo del flex) terminaba en una coordenada X distinta según qué tan angosto o ancho
+  fuera el contenido de esa página en particular.
+- Se sacó el `mx-auto`/`max-w-Nxl` de la fila exterior en las 11 páginas que usan
+  `BarraLateralSeccion` (`/contenido`, `/contenido/historial`, `/contenido/imagenes-ejemplo`,
+  `/contenido/tracker`, `/contenido/tracker/[id]`, `/perfil`, `/perfil/historial`, `/ofertas`,
+  `/ofertas/analizar`, `/ofertas/candidaturas`, `/ofertas/candidaturas/[id]`) — la fila ahora
+  ocupa el ancho completo con un padding fijo (`px-6`), así la sidebar arranca siempre en la
+  misma coordenada. El ancho máximo de cada página se movió a un `<div className="mx-auto
+  max-w-Nxl">` interno, dentro de `<main>`, que sigue centrando el contenido en el espacio que
+  queda a la derecha de la sidebar — cada página conserva su ancho previsto, solo cambió qué
+  contenedor lo aplica.
+
+**Verificado:**
+- `tsc`/`eslint`/`next build` limpios (35 rutas, sin cambios de rutas). Con Playwright: medí el
+  `boundingBox()` del `<aside>` en `/perfil`, `/contenido`, `/ofertas`, `/contenido/tracker` y
+  `/ofertas/candidaturas` — las cinco dan exactamente `x: 24, width: 208`, sin importar el ancho
+  de contenido de cada página. Confirmado también visualmente y en mobile (sigue colapsando a la
+  fila horizontal de pills sin romperse).
+
+**Pendiente / próximos pasos:**
+- Ninguno. Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
+
+---
+
+## [21/08/2026] — Teoría gana barra lateral; Networking también, para que ninguna sección quede afuera
+
+**Hecho:**
+- Pedido puntual: `/teoria` también debía tener la barra lateral de sección, con los temas que
+  trata. Reemplazó la fila horizontal de pills por categoría que iba arriba de la página
+  (`ENLACES_TEORIA`, nuevo en `navegacion-secciones.ts`) — son anclas a la misma página
+  (`/teoria#empleabilidad`, etc.), no rutas distintas, pero usan el mismo componente
+  `BarraLateralSeccion` para que se vean y se posicionen igual que en el resto de la app.
+- El usuario pidió explícitamente que la posición sea la misma "siempre, en cualquier sección,
+  sin importar el tamaño" — así que además de Teoría, se le agregó la barra también a
+  **Networking** (`ENLACES_NETWORKING`, un solo ítem: "Contactos"), que hasta ahora era la única
+  sección sin barra lateral (decisión explícita de una sesión anterior, revisada acá: la
+  consistencia de posición pesa más que evitar una barra de un solo ítem).
+- **Verificado**: `tsc`/`eslint` limpios. Con Playwright: medí `boundingBox()` del `<aside>` en
+  las 5 secciones (`/teoria`, `/networking`, `/contenido`, `/perfil`, `/ofertas`) — las cinco dan
+  `x: 24, width: 208`, sin excepción. El click en el ítem "Networking" de la barra lateral de
+  Teoría navega correctamente a `/teoria#networking` (con scroll a esa sección).
+- **Nota operativa**: un `rm -rf .next` corrido mientras el `next dev` seguía corriendo (para
+  forzar una recompilación limpia antes de `tsc`) volvió a corromper el dev server — mismo
+  problema documentado en una entrada anterior de hoy, esta vez con el build fallando en seco
+  (`ENOENT routes-manifest.json`). Se resolvió matando el proceso y arrancándolo de nuevo. **Para
+  la próxima: directamente no correr `rm -rf .next` con el dev server vivo, ni una vez** — ni
+  `tsc` ni `eslint` lo necesitan (leen el código fuente, no `.next`), así que no hay ninguna razón
+  real para borrarlo en este flujo.
+
+**Pendiente / próximos pasos:**
+- Ninguno funcional. Se completó la verificación con `tsc`/`eslint`/Playwright contra el sistema
+  real; no se corrió `next build` en esta entrada para no arriesgar corromper el dev server activo
+  de nuevo (ver nota operativa) — si hace falta confirmar el build de producción, correrlo con el
+  dev server detenido.
+- Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
+
+---
+
+## [21/08/2026] — Networking se divide en Carga de contactos + Tracker; reorden del navbar
+
+**Hecho:**
+- Pedido puntual: dentro de Networking, separar la carga de contactos (alta manual + import de
+  CSV) del tracker (tablero/tabla de seguimiento) en dos páginas, con dos ítems en la barra
+  lateral. `/networking` pasó a ser "Carga de contactos" (solo los dos formularios); el tracker se
+  movió a `/networking/tracker` (y su ficha a `/networking/tracker/[id]`, antes `/networking/[id]`).
+  `ENLACES_NETWORKING` ahora tiene dos ítems. Se actualizaron las referencias hardcodeadas que
+  apuntaban a la ruta vieja de la ficha (`TableroContactos`, `TablaContactos`, y el
+  `router.push` de `FichaContacto` al eliminar).
+- Reorden de la barra de navegación principal, pedido explícito del usuario: Onboarding — Ofertas
+  — Contenido — Networking — Auditor de perfil — Teoría (antes Auditor de perfil iba justo
+  después de Onboarding).
+- **Verificado**: `tsc`/`eslint` limpios. Con Playwright (contra el sistema real, sin mocks):
+  el navbar lee en el orden pedido; flujo completo crear contacto en "Carga de contactos" → ver
+  que aparece en `/networking/tracker` → abrir su ficha en `/networking/tracker/{id}` → eliminar
+  → vuelve a `/networking/tracker`. Sin errores de página ni de consola.
+
+**Pendiente / próximos pasos:**
+- Ninguno funcional. No se corrió `next build` en esta entrada (mismo motivo que la anterior: no
+  arriesgar el dev server activo) — confirmar con un build limpio si hace falta, con el dev server
+  detenido.
+- Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
+
+---
+
+## [21/08/2026] — Los módulos arrancan siempre a la misma distancia de la barra lateral
+
+**Hecho:**
+- Pedido puntual: "por cada seccion los modulos dentro de ellas no tengan un margen variable con
+  el side bar. siempre los modulos arrancan desde el mismo lugar (cerca de side bar)." Una entrada
+  anterior ya había fijado la posición del propio `<aside>` (sacando el `mx-auto max-w-Nxl` de la
+  fila exterior), pero el contenido de `<main>` seguía envuelto en un `<div className="mx-auto
+  max-w-Nxl ...">` interno — ese `mx-auto` centraba el contenido dentro del espacio `flex-1`
+  restante (de ancho constante), y como cada página define su propio `max-w` (de `max-w-2xl` a
+  `max-w-7xl`), el margen izquierdo entre la barra y el contenido variaba de página en página.
+- Se sacó el `mx-auto` del wrapper interno en las 15 páginas que usan `BarraLateralSeccion`
+  (`perfil`, `perfil/historial`, `networking`, `networking/tracker`, `networking/tracker/[id]`,
+  `teoria`, `ofertas`, `ofertas/analizar`, `ofertas/candidaturas`, `ofertas/candidaturas/[id]`,
+  `contenido`, `contenido/historial`, `contenido/tracker`, `contenido/tracker/[id]`,
+  `contenido/imagenes-ejemplo`) — el contenido queda pegado al `gap-8` de la fila exterior en vez
+  de centrado en el espacio sobrante. Se dejó afuera a propósito `AsistenteOnboarding.tsx`: es un
+  wizard standalone sin `BarraLateralSeccion`, su `mx-auto` no tiene el mismo problema.
+- **Verificado**: `tsc`/`eslint` limpios. Con Playwright (contra el sistema real): medí
+  `boundingBox()` del `<aside>` y del primer `<div>` de `<main>` en 7 páginas con `max-w` distinto
+  (`max-w-2xl` a `max-w-7xl`). Las 7 dan `aside x: 24` y `contenido x: 264` sin excepción — el
+  ancho del contenido varía (672px a 1152px, como corresponde a cada `max-w`), pero el punto de
+  arranque ya no.
+
+**Decisiones técnicas:**
+- Primer intento de aplicar el cambio con un loop `for f in $FILES; do sed ...; done` no
+  funcionó — el `sed` final falló silenciosamente y ningún archivo quedó modificado (confirmado
+  con un segundo grep). Se resolvió con `find src/app -name "page.tsx" -exec grep -l ... \; -exec
+  sed -i '' ... \;`, que sí aplicó el cambio en los 15 archivos. Para próximos cambios masivos por
+  archivo, preferir `find -exec` en vez de `for ... in $(...)`.
+
+**Pendiente / próximos pasos:**
+- Ninguno funcional. No se corrió `next build` en esta entrada (mismo motivo de siempre: no
+  arriesgar el dev server activo con `rm -rf .next`) — confirmar con un build limpio si hace
+  falta, con el dev server detenido.
+- Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
+
+---
+
+## [21/08/2026] — Se sacan los enlaces por categoría de la barra lateral de Teoría (bug)
+
+**Hecho:**
+- El usuario reportó que la barra lateral de Teoría estaba "bugeada": los enlaces por categoría
+  (anclas `/teoria#empleabilidad`, etc.) no cambiaban de tema al hacer clic. Pedido explícito:
+  "elimina toddo los temas".
+- Se redujo `ENLACES_TEORIA` (`src/lib/navegacion-secciones.ts`) a un solo ítem, "Todos los
+  temas" → `/teoria`, sacando las cinco anclas por categoría. Se mantiene la barra lateral en sí
+  (con un solo ítem) para no romper la regla de sesiones anteriores de que cada sección la tenga,
+  siempre en la misma posición — la alternativa de sacarla del todo hubiera vuelto a mover el
+  contenido de Teoría respecto del resto de las secciones.
+- El agrupamiento visual de conceptos por categoría (`CATEGORIAS`, con sus `<h2>` e `id` por
+  sección) sigue en la página — no era lo que estaba roto, solo dejó de pretender ser también la
+  navegación de la barra lateral. Se actualizó el comentario que lo explicaba.
+
+**Verificado:**
+- `tsc --noEmit` y `eslint` (`src/app/teoria`, `src/lib/navegacion-secciones.ts`) limpios.
+
+**Pendiente / próximos pasos:**
+- Ninguno funcional. Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
+
+---
+
+## [21/08/2026] — Vuelven las anclas por tema a la barra lateral de Teoría (esta vez sin el bug)
+
+**Hecho:**
+- Pedido puntual: en la barra lateral de Teoría, agregar todos los temas y sacar el ítem único
+  "Todos los temas" que había quedado de la entrada anterior. El pedido anterior había revertido
+  las anclas por categoría porque el clic "no cambiaba de tema visiblemente" — la causa real (no
+  diagnosticada en su momento) era que `BarraLateralSeccion` resaltaba el ítem activo comparando
+  `pathname === href` exacto, y un hash (`/teoria#empleabilidad`) nunca cambia `pathname`, así que
+  ningún ítem con ancla podía resaltarse jamás, aunque el scroll sí funcionara.
+- `BarraLateralSeccion.tsx` ahora trackea qué ancla está activa con scroll-spy real
+  (`IntersectionObserver` sobre los `id` de cada `<section>`, con `rootMargin` para que la sección
+  se marque activa cuando cruza cerca del top del viewport, no recién al llegar al fondo) y hace
+  scroll suave (`scrollIntoView`) al hacer clic en vez de depender de la navegación default de
+  `Link`. Los enlaces sin `#` (el resto de las secciones) siguen usando el resaltado por pathname
+  exacto de siempre — no se tocó su comportamiento.
+- `lib/navegacion-secciones.ts`: `CATEGORIAS_TEORIA` (las 5 categorías: empleabilidad, marca
+  personal, networking, búsqueda estratégica, bienestar en la búsqueda) pasó a ser la única fuente
+  de verdad, exportada — `ENLACES_TEORIA` se deriva de ahí (`href: /teoria#${valor}`) y
+  `app/teoria/page.tsx` importa la misma constante para agrupar los conceptos, en vez de tener dos
+  arrays duplicados que podían desincronizarse (el problema que ya había anticipado el comentario
+  de la entrada anterior).
+
+**Verificado:**
+- `tsc --noEmit` y `eslint` (los 3 archivos tocados) limpios.
+- **No se verificó de forma interactiva en navegador** (clic real + scroll-spy en vivo): no hay
+  Playwright instalado en este entorno (`frontend/package.json` no lo tiene como dependencia) ni
+  ninguna herramienta de browser automation disponible en esta sesión, y `curl` no sirve para
+  probar `IntersectionObserver`/scroll suave al ser comportamiento 100% de cliente. Queda pendiente
+  confirmarlo a mano en el navegador (o instalar Playwright) antes de dar el fix por probado en
+  los términos que vienen usando las entradas anteriores de esta bitácora.
+
+**Pendiente / próximos pasos:**
+- Confirmar en un navegador real que el resaltado de la ancla activa se ve bien al hacer clic y al
+  scrollear manualmente entre secciones (no solo que compila).
+- Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
+
+---
+
+## [21/08/2026] — Icono de notificaciones y de usuario en la barra principal
+
+**Hecho:**
+- Pedido puntual: un icono de notificaciones al lado de "Cerrar sesión" que lleve a una página de
+  notificaciones (todavía sin contenido), y un icono de usuario en el propio botón de "Cerrar
+  sesión".
+- `components/BarraNavegacion.tsx`: se agregaron `IconoCampana` e `IconoUsuario`, dos SVG inline
+  de trazo simple en `currentColor` (sin sumar una librería de iconos para dos casos puntuales,
+  consistente con que el proyecto no tenía ninguna en `package.json`). El botón de "Cerrar sesión"
+  ahora lleva el icono de usuario como prefijo; al lado se agregó un link-icono (campana) hacia
+  `/notificaciones`, resaltado con el mismo patrón `aria-current`/azul primario que el resto de los
+  links de la barra cuando `pathname` coincide. Se replicó lo mismo en el menú mobile (ahí la
+  campana lleva también la etiqueta "Notificaciones" en texto, siguiendo el estilo del resto de
+  los ítems del menú, que no son solo-ícono).
+- `documentacion/DISENO.md` dice explícitamente "sin iconografía decorativa ni ilustraciones — los
+  únicos símbolos son funcionales (✕/☰ del menú mobile, ✓ del indicador de progreso)" — se
+  documentó en un comentario por qué estos dos iconos nuevos entran dentro de esa regla (son
+  funcionales: navegación e identificación de la acción de cerrar sesión, no decorativos) en vez
+  de ignorarla.
+- `app/notificaciones/page.tsx`: página nueva, placeholder de solo lectura ("Todavía no hay
+  notificaciones."), sin `BarraLateralSeccion` a propósito — esa barra es para sub-páginas dentro
+  de un módulo y esta página no tiene ninguna todavía. Queda protegida automáticamente por
+  `src/proxy.ts` (protege todas las rutas salvo `/`, `/login`, `/registro` y `/api/auth/*`, sin
+  necesidad de tocar nada ahí). No hay ningún módulo de notificaciones en `SPEC.md` — es un pedido
+  ad hoc fuera del roadmap, documentado acá para que quede constancia de que existe una página sin
+  funcionalidad real todavía si una sesión futura se pregunta por qué.
+- **Ajuste el mismo día:** el usuario reportó que el icono de usuario se veía chico al lado del de
+  campana en desktop — `IconoUsuario` pasó de `h-4 w-4` a `h-5 w-5` (mismo tamaño que
+  `IconoCampana`) en el botón de "Cerrar sesión" de la barra desktop. En el menú mobile ya
+  compartían `h-4 w-4` los dos, no hizo falta tocar nada ahí.
+
+**Verificado:**
+- `tsc --noEmit` y `eslint` (`BarraNavegacion.tsx`, `app/notificaciones/page.tsx`) limpios.
+- No se verificó de forma interactiva en navegador (mismo motivo que la entrada anterior: no hay
+  Playwright ni otra herramienta de browser automation disponible en esta sesión).
+
+**Pendiente / próximos pasos:**
+- Confirmar visualmente en un navegador que los dos iconos se ven bien alineados junto al resto de
+  la barra, en desktop y mobile.
+- `/notificaciones` sigue sin ningún contenido ni backend propio — si en algún momento se decide
+  construir un sistema de notificaciones real, hace falta definirlo primero en `SPEC.md`.
+- Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
+
+---
+
+## [21/08/2026] — Cerrar sesión lleva al landing, no al login
+
+**Hecho:**
+- Pedido puntual: al cerrar sesión, ir a la landing pública en vez de `/login`.
+- `components/BarraNavegacion.tsx`, función `cerrarSesion`: `router.push("/login")` →
+  `router.push("/")`. No hizo falta tocar `src/proxy.ts` — "/" ya es ruta pública (landing) desde
+  la entrada del 20/08/2026, y sin cookie de sesión (recién borrada por el `POST
+  /api/auth/logout` que se dispara antes del push) el usuario la ve directo, sin redirect extra a
+  `/login`.
+
+**Verificado:**
+- `tsc --noEmit` y `eslint` (`BarraNavegacion.tsx`) limpios.
+- No se verificó de forma interactiva en navegador (mismo motivo que las dos entradas anteriores:
+  no hay Playwright ni otra herramienta de browser automation disponible en esta sesión).
+
+**Pendiente / próximos pasos:**
+- Confirmar en un navegador real que cerrar sesión efectivamente muestra el landing y no un
+  parpadeo hacia `/login`.
+- Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
+
+---
+
+## [21/08/2026] — Transición suave entre pantallas
+
+**Hecho:**
+- Pedido puntual: animaciones suaves al navegar entre pantallas.
+- `components/TransicionPagina.tsx` (nuevo, client component): envuelve `{children}` en
+  `app/layout.tsx` usando `usePathname()` como `key` del `<div>` — al cambiar de ruta, React
+  desmonta y remonta ese div, así que la animación CSS arranca de nuevo en cada pantalla en vez de
+  una sola vez al cargar la app. `usePathname()` no incluye el hash, así que las anclas de Teoría
+  (`/teoria#categoria`, entrada anterior de esta misma bitácora) no disparan la animación — solo
+  navegaciones de página real.
+- `globals.css`: clase `.transicion-pagina` con un `@keyframes entrada-pantalla` (fade + 4px de
+  `translateY`, 0.22s) y `@media (prefers-reduced-motion: reduce)` que la desactiva por completo
+  para quien tenga esa preferencia de accesibilidad activada.
+- CSS puro a propósito, sin sumar Framer Motion ni ninguna librería de animación — coherente con
+  que el proyecto no tiene ninguna dependencia de UI hoy (mismo criterio que los iconos SVG inline
+  de la entrada anterior).
+
+**Verificado:**
+- `tsc --noEmit` y `eslint` (`TransicionPagina.tsx`, `layout.tsx`) limpios. `curl` contra el dev
+  server real confirma que `/` y `/login` siguen sirviendo 200 después del cambio (sin error de
+  compilación ni de runtime).
+- No se verificó de forma visual/interactiva en navegador (mismo motivo que las entradas
+  anteriores: no hay Playwright ni otra herramienta de browser automation disponible en esta
+  sesión) — no se pudo confirmar que la animación efectivamente se vea suave y no "salte".
+
+**Pendiente / próximos pasos:**
+- Confirmar en un navegador real que la transición se ve bien (timing, que no haya parpadeo raro
+  en páginas con `redirigirSiSesionInvalida` u otros redirects server-side).
+- Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
+
+---
+
+## [21/08/2026] — "Onboarding" → "Primeros pasos", "Networking" → "Contactos" en el nombre visible
+
+**Hecho:**
+- Pedido puntual: reemplazar esos dos préstamos del inglés por una alternativa en español en el
+  nombre que ve el usuario (coherente con la regla de `CLAUDE.md` sección 0 de que todo el código,
+  y en particular la UI, va en español — estas dos eran las únicas excepciones que quedaban en la
+  navegación principal).
+- `components/BarraNavegacion.tsx`: el `ENLACES` de la barra principal — "Onboarding" → "Primeros
+  pasos", "Networking" → "Contactos".
+- `app/networking/tracker/[id]/page.tsx`: el badge de la ficha de contacto también decía
+  "Networking" a secas — pasó a "Contactos" para no quedar inconsistente con el nombre nuevo del
+  módulo en la barra.
+- **Alcance deliberadamente acotado a lo visible:** no se tocaron las rutas (`/onboarding`,
+  `/networking` siguen siendo las URLs), ni los nombres internos (`AsistenteOnboarding`,
+  `EstadoOnboarding`, el paquete backend `com.proyecto.onboarding`, `NetworkingControlador`, etc.),
+  ni la etiqueta "Networking" que aparece en `CATEGORIAS_TEORIA`
+  (`lib/navegacion-secciones.ts`) — ahí "Networking" es el nombre de un concepto teórico de la
+  bibliografía de carrera (lazos débiles de Granovetter, capital social de Bourdieu), no el nombre
+  del módulo, así que renombrarlo hubiese sido un error de alcance, no una corrección.
+- Se buscó con grep cualquier otra ocurrencia visible de "Onboarding"/"Networking" en JSX
+  (`grep -rn ">networking<\|>Networking<\|onboarding<\|Onboarding<" src -i`) — no apareció ninguna
+  otra además de las dos ya corregidas.
+
+**Verificado:**
+- `tsc --noEmit` y `eslint` (`BarraNavegacion.tsx`, `app/networking/tracker/[id]/page.tsx`)
+  limpios.
+- No se verificó de forma visual en navegador (mismo motivo que las entradas anteriores: no hay
+  Playwright ni otra herramienta de browser automation disponible en esta sesión).
+
+**Pendiente / próximos pasos:**
+- Si en algún momento se pide también renombrar las rutas o los nombres internos (no fue lo
+  pedido acá), es un cambio bastante más grande: toca `src/proxy.ts`, todos los `href` a
+  `/onboarding`/`/networking`, y potencialmente los paquetes del backend.
+- Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.
+
+---
+
+## [21/08/2026] — `KEYS.md`: checklist de qué falta configurar
+
+**Hecho:**
+- Pedido puntual: un archivo `KEYS.md` en la raíz que deje claro qué keys faltan para que todo
+  funcione.
+- No hay ningún `.env`/`application-local.yml` en el repo (siguen sin crearse nunca — están en
+  `.gitignore` a propósito) y no se pudo leer el entorno del proceso del backend que está
+  corriendo ahora mismo (el classifier de permisos de Claude Code bloqueó esa acción por ser
+  información sensible) — así que `KEYS.md` documenta el estado **inferido** (default vacío en
+  `application.yml` + historial de `PROGRESO.md` sin ninguna entrada que diga que se cargó), no un
+  chequeo directo del proceso vivo. Se deja explícito en el propio archivo, con un one-liner para
+  que el usuario lo autoverifique sin exponer el valor del secreto.
+- Al armarlo se encontró algo que no estaba documentado en ningún lado con esta claridad:
+  **`GetOnBoardCliente` y `TorreCliente` no están implementados** (`estaDisponible()` devuelve
+  `false` fijo, `buscar()` siempre vacío) — configurar `GETONBOARD_API_KEY`/`TORRE_API_KEY` hoy no
+  hace nada. Tampoco existe ninguna clase cliente para `JSEARCH_RAPIDAPI_KEY` (solo está declarada
+  en `PropiedadesFuentesOfertas`, sin usarla). Esto ya estaba en comentarios sueltos de cada
+  cliente, pero no consolidado en un solo lugar visible.
+- Conclusión que `KEYS.md` deja como resumen: la única key que hoy bloquea funcionalidad real del
+  sistema es `ANTHROPIC_API_KEY` (auditor, contenido, keywords de ofertas, análisis de oferta/
+  contacto, mensajes de networking). Adzuna/Jooble valen la pena configurar si se quiere más
+  cobertura de ofertas, pero sus clientes están sin verificar contra la API real. DB/JWT/admin/CORS
+  ya tienen default que sirve para desarrollo local.
+
+**Verificado:**
+- No aplica build/test (archivo de documentación pura). Se verificó cada afirmación técnica
+  leyendo el código fuente real de cada cliente (`ofertas/fuentes/*.java`), no por inferencia.
+
+**Pendiente / próximos pasos:**
+- El usuario tiene que confirmar a mano, con el one-liner que deja `KEYS.md`, cuáles de estas
+  variables están realmente seteadas en la sesión donde corre el backend — esta entrada no pudo
+  confirmarlo de forma directa.
+- Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.

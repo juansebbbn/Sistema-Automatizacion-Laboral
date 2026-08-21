@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { IBM_Plex_Mono, IBM_Plex_Sans, Libre_Franklin } from "next/font/google";
+import TransicionPagina from "@/components/TransicionPagina";
 import "./globals.css";
 
 // Identidad visual "Azul Trayectoria" (CAMBIOS.md, 20/08/2026 — ver documentacion/DISENO.md para
@@ -36,7 +37,9 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="es"
       className={`${libreFranklin.variable} ${ibmPlexSans.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-canvas">{children}</body>
+      <body className="min-h-full flex flex-col bg-canvas">
+        <TransicionPagina>{children}</TransicionPagina>
+      </body>
     </html>
   );
 }

@@ -1,0 +1,68 @@
+import BarraNavegacion from "@/components/BarraNavegacion";
+import BarraLateralSeccion from "@/components/BarraLateralSeccion";
+import ToggleVista from "@/components/trackers/ToggleVista";
+import TableroContactos from "@/components/trackers/contactos/TableroContactos";
+import TablaContactos from "@/components/trackers/contactos/TablaContactos";
+import { llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
+import { obtenerTokenSesion } from "@/lib/auth";
+import { ENLACES_NETWORKING } from "@/lib/navegacion-secciones";
+import type { Contacto } from "@/lib/tipos";
+
+// Tracker de contactos (CAMBIOS.md, 21/08/2026) — separado de la carga (/networking): acá solo
+// se hace seguimiento de los contactos ya cargados, tablero o tabla.
+export default async function PaginaTrackerContactos({
+  searchParams,
+}: {
+  searchParams: Promise<{ vista?: string }>;
+}) {
+  const { vista } = await searchParams;
+  const token = await obtenerTokenSesion();
+
+  let contactos: Contacto[];
+  try {
+    contactos = await llamarApi<Contacto[]>("/api/trackers/contactos", { token });
+  } catch (error) {
+    redirigirSiSesionInvalida(error);
+  }
+
+  const vistaActual = vista === "tabla" ? "tabla" : "tablero";
+
+  return (
+    <>
+      <BarraNavegacion />
+      <div className="flex flex-col gap-6 px-6 py-10 lg:flex-row lg:gap-8">
+        <BarraLateralSeccion enlaces={ENLACES_NETWORKING} />
+        <main className="min-w-0 flex-1">
+          <div className="max-w-5xl space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h1 className="text-2xl font-semibold text-ink">Tracker de contactos ({contactos.length})</h1>
+                <p className="mt-1 text-slate">
+                  A quién conocés, en qué etapa está la relación y cuál es el próximo paso.
+                </p>
+              </div>
+              <ToggleVista
+                base="/networking/tracker"
+                vistaActual={vistaActual}
+                opciones={[
+                  { valor: "", etiqueta: "Tablero" },
+                  { valor: "tabla", etiqueta: "Tabla" },
+                ]}
+              />
+            </div>
+
+            {contactos.length === 0 ? (
+              <p className="rounded-lg border border-dashed border-border bg-white p-8 text-center text-sm text-slate-soft">
+                Todavía no cargaste contactos — hacelo desde &quot;Carga de contactos&quot;.
+              </p>
+            ) : vistaActual === "tabla" ? (
+              <TablaContactos contactos={contactos} />
+            ) : (
+              <TableroContactos contactos={contactos} />
+            )}
+          </div>
+        </main>
+      </div>
+    </>
+  );
+}

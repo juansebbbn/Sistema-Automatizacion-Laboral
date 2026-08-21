@@ -1,17 +1,21 @@
 package com.proyecto.ofertas;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.proyecto.auth.ContextoUsuarioActual;
 import com.proyecto.claude.AnthropicCliente;
 import com.proyecto.onboarding.PerfilMarcaPersonalServicio;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -31,6 +35,9 @@ class KeywordServicioTest {
 
     @Mock
     private AnthropicCliente anthropicCliente;
+
+    @Mock
+    private ContextoUsuarioActual contextoUsuarioActual;
 
     @InjectMocks
     private KeywordServicio servicio;
@@ -108,5 +115,55 @@ class KeywordServicioTest {
         var resultado = servicio.obtenerKeywordsQueRindieronBien(USUARIO_ID);
 
         assertThat(resultado).containsExactly("java backend");
+    }
+
+    @Test
+    void agregarManual_creaLaKeywordConOrigenManualYActiva() {
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
+        when(keywordRepositorio.findAllByUsuarioId(USUARIO_ID)).thenReturn(List.of());
+
+        servicio.agregarManual("machine learning engineer");
+
+        var capturador = ArgumentCaptor.forClass(KeywordBusqueda.class);
+        verify(keywordRepositorio).save(capturador.capture());
+        assertThat(capturador.getValue().getOrigen()).isEqualTo("manual");
+        assertThat(capturador.getValue().getKeyword()).isEqualTo("machine learning engineer");
+        assertThat(capturador.getValue().isActiva()).isTrue();
+        assertThat(capturador.getValue().getUsuarioId()).isEqualTo(USUARIO_ID);
+    }
+
+    @Test
+    void eliminar_conKeywordManualPropia_laBorra() {
+        KeywordBusqueda manual = keyword("keyword manual");
+        manual.setOrigen("manual");
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
+        when(keywordRepositorio.findByIdAndUsuarioId(manual.getId(), USUARIO_ID)).thenReturn(Optional.of(manual));
+
+        servicio.eliminar(manual.getId());
+
+        verify(keywordRepositorio).delete(manual);
+    }
+
+    @Test
+    void eliminar_conKeywordGeneradaPorIa_lanzaIllegalArgumentException() {
+        KeywordBusqueda deIa = keyword("keyword de ia");
+        deIa.setOrigen("rol_buscado");
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
+        when(keywordRepositorio.findByIdAndUsuarioId(deIa.getId(), USUARIO_ID)).thenReturn(Optional.of(deIa));
+
+        assertThatThrownBy(() -> servicio.eliminar(deIa.getId()))
+                .isInstanceOf(IllegalArgumentException.class);
+
+        verify(keywordRepositorio, never()).delete(any());
+    }
+
+    @Test
+    void eliminar_conIdInexistente_lanzaKeywordNoEncontrada() {
+        UUID id = UUID.randomUUID();
+        when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
+        when(keywordRepositorio.findByIdAndUsuarioId(id, USUARIO_ID)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> servicio.eliminar(id))
+                .isInstanceOf(KeywordNoEncontradaExcepcion.class);
     }
 }

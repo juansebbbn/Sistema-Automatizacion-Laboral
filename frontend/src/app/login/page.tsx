@@ -49,6 +49,13 @@ export default function PaginaLogin() {
 
   return (
     <main className="landing-hero flex min-h-screen flex-col items-center justify-center px-4">
+      <Link
+        href="/"
+        className="mb-8 rounded-sm font-display text-2xl font-bold tracking-tight text-white"
+      >
+        marca·personal
+      </Link>
+
       <form
         onSubmit={manejarEnvio}
         className="w-full max-w-sm space-y-4 rounded-lg border border-border bg-white p-8 shadow-sm"

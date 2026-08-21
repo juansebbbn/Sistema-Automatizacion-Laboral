@@ -84,6 +84,31 @@ public class KeywordServicio {
                 .map(KeywordRespuesta::desdeEntidad).toList();
     }
 
+    /**
+     * Alta manual de una keyword (CAMBIOS.md, 21/08/2026) — a diferencia de las generadas por IA
+     * (que siguen siendo 100% automáticas, sin toggle manual), esta la escribe el usuario
+     * directamente. Queda activa desde el alta y participa en las búsquedas igual que cualquier
+     * otra keyword activa.
+     */
+    public List<KeywordRespuesta> agregarManual(String keyword) {
+        KeywordBusqueda nueva = new KeywordBusqueda();
+        nueva.setUsuarioId(contextoUsuarioActual.usuarioId());
+        nueva.setKeyword(keyword);
+        nueva.setOrigen("manual");
+        keywordRepositorio.save(nueva);
+        return listar();
+    }
+
+    /** Solo se pueden borrar las que el usuario agregó a mano — las de IA se gestionan solas (ver desactivarKeywordsDeBajoRendimiento). */
+    public void eliminar(UUID id) {
+        KeywordBusqueda keyword = keywordRepositorio.findByIdAndUsuarioId(id, contextoUsuarioActual.usuarioId())
+                .orElseThrow(() -> new KeywordNoEncontradaExcepcion("No existe una keyword con id " + id));
+        if (!"manual".equals(keyword.getOrigen())) {
+            throw new IllegalArgumentException("Solo se pueden eliminar keywords agregadas a mano.");
+        }
+        keywordRepositorio.delete(keyword);
+    }
+
     /** Se llama al completar el onboarding, o cuando el usuario lo pide de nuevo manualmente (SPEC.md sección 9.2). */
     public List<KeywordRespuesta> generarKeywordsIniciales() {
         UUID usuarioId = contextoUsuarioActual.usuarioId();

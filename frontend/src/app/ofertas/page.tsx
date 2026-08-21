@@ -1,139 +1,43 @@
-import Link from "next/link";
 import BarraNavegacion from "@/components/BarraNavegacion";
-import PanelKeywords from "@/components/ofertas/PanelKeywords";
-import TarjetaOferta from "@/components/ofertas/TarjetaOferta";
-import FormularioAnalisis from "@/components/ofertas/FormularioAnalisis";
+import BarraLateralSeccion from "@/components/BarraLateralSeccion";
+import PanelBusquedaOfertas from "@/components/ofertas/PanelBusquedaOfertas";
 import { llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
-import type { KeywordBusqueda, OfertaResultado } from "@/lib/tipos";
+import { ENLACES_OFERTAS } from "@/lib/navegacion-secciones";
+import type { KeywordBusqueda } from "@/lib/tipos";
 
-const REGIONES = [
-  { valor: "", etiqueta: "Todas" },
-  { valor: "latam", etiqueta: "LATAM" },
-  { valor: "europa", etiqueta: "Europa" },
-  { valor: "norteamerica", etiqueta: "Norteamérica" },
-  { valor: "asia", etiqueta: "Asia" },
-  { valor: "global", etiqueta: "Global / remoto" },
-];
-
-const PLATAFORMAS = [
-  { valor: "", etiqueta: "Todas" },
-  { valor: "linkedin", etiqueta: "LinkedIn" },
-  { valor: "getonboard", etiqueta: "Get on Board" },
-  { valor: "torre", etiqueta: "Torre.ai" },
-  { valor: "indeed", etiqueta: "Indeed" },
-  { valor: "glassdoor", etiqueta: "Glassdoor" },
-  { valor: "arbeitnow", etiqueta: "Arbeitnow" },
-  { valor: "remoteok", etiqueta: "RemoteOK" },
-  { valor: "otras", etiqueta: "Otras" },
-];
-
-interface ParametrosBusqueda {
-  region?: string;
-  pais?: string;
-  plataformaOrigen?: string;
-}
-
-export default async function PaginaOfertas({
-  searchParams,
-}: {
-  searchParams: Promise<ParametrosBusqueda>;
-}) {
-  const { region, pais, plataformaOrigen } = await searchParams;
+// Ofertas (documentacion/SPEC.md sección 9). Pantalla dividida en dos (CAMBIOS.md, 21/08/2026):
+// izquierda arma la búsqueda, derecha muestra resultados — ver PanelBusquedaOfertas. El análisis
+// de una oferta puntual pasó a /ofertas/analizar, y la búsqueda ya no se dispara sola al entrar.
+// Los botones a otras páginas pasaron a una barra lateral (CAMBIOS.md, 21/08/2026).
+export default async function PaginaOfertas() {
   const token = await obtenerTokenSesion();
-
-  const query = new URLSearchParams();
-  if (region) query.set("region", region);
-  if (pais) query.set("pais", pais);
-  if (plataformaOrigen) query.set("plataformaOrigen", plataformaOrigen);
-
   let keywords: KeywordBusqueda[];
-  let ofertas: OfertaResultado[];
   try {
-    [keywords, ofertas] = await Promise.all([
-      llamarApi<KeywordBusqueda[]>("/api/ofertas/keywords", { token }),
-      llamarApi<OfertaResultado[]>(`/api/ofertas/buscar?${query.toString()}`, { token }),
-    ]);
+    keywords = await llamarApi<KeywordBusqueda[]>("/api/ofertas/keywords", { token });
   } catch (error) {
     redirigirSiSesionInvalida(error);
   }
 
-  const soloUnaPlataforma = plataformaOrigen && plataformaOrigen !== "otras";
-
   return (
     <>
       <BarraNavegacion />
-      <main className="mx-auto max-w-3xl space-y-8 px-6 py-10">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold text-ink">Ofertas</h1>
-            <p className="mt-1 text-slate">
-              Rankeadas según tu perfil de marca personal — sin mostrar de qué fuente técnica
-              vino cada una.
-            </p>
-          </div>
-          <Link href="/ofertas/candidaturas" className="text-sm text-primary underline">
-            Ver candidaturas →
-          </Link>
-        </div>
-
-        <PanelKeywords keywords={keywords} />
-
-        <form method="get" className="flex flex-wrap gap-3 rounded-lg border border-border bg-white p-4 shadow-sm">
-          <div className="space-y-1">
-            <label className="block text-xs font-medium text-ink">Región</label>
-            <select name="region" defaultValue={region ?? ""}>
-              {REGIONES.map((r) => (
-                <option key={r.valor} value={r.valor}>
-                  {r.etiqueta}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-1">
-            <label className="block text-xs font-medium text-ink">País</label>
-            <input name="pais" defaultValue={pais ?? ""} placeholder="Ej: AR" className="w-24" />
-          </div>
-          <div className="space-y-1">
-            <label className="block text-xs font-medium text-ink">Plataforma de origen</label>
-            <select name="plataformaOrigen" defaultValue={plataformaOrigen ?? ""}>
-              {PLATAFORMAS.map((p) => (
-                <option key={p.valor} value={p.valor}>
-                  {p.etiqueta}
-                </option>
-              ))}
-            </select>
-          </div>
-          <button type="submit" className="self-end rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white hover:bg-primary-dark">
-            Filtrar
-          </button>
-        </form>
-
-        {soloUnaPlataforma && (
-          <p className="rounded-md bg-amber-tint px-3 py-2 text-xs text-amber">
-            Cobertura parcial: este filtro solo puede mostrar lo que las fuentes agregadoras
-            lograron identificar como originado en esa plataforma — no es una búsqueda
-            exhaustiva dentro de ella (documentacion/RESEARCH.md sección 6.9).
-          </p>
-        )}
-
-        <section className="space-y-3">
-          <h2 className="text-lg font-semibold text-ink">Resultados ({ofertas.length})</h2>
-          {keywords.filter((k) => k.activa).length === 0 ? (
-            <p className="text-sm text-slate-soft">Generá tus keywords arriba para empezar a buscar.</p>
-          ) : ofertas.length === 0 ? (
-            <p className="text-sm text-slate-soft">Sin resultados para estos filtros todavía.</p>
-          ) : (
-            <div className="space-y-3">
-              {ofertas.map((oferta) => (
-                <TarjetaOferta key={oferta.id} oferta={oferta} />
-              ))}
+      <div className="flex flex-col gap-6 px-6 py-10 lg:flex-row lg:gap-8">
+        <BarraLateralSeccion enlaces={ENLACES_OFERTAS} />
+        <main className="min-w-0 flex-1">
+          <div className="max-w-7xl space-y-8">
+            <div>
+              <h1 className="text-2xl font-semibold text-ink">Ofertas</h1>
+              <p className="mt-1 text-slate">
+                Rankeadas según tu perfil de marca personal — sin mostrar de qué fuente técnica
+                vino cada una. Hasta 10 resultados por búsqueda.
+              </p>
             </div>
-          )}
-        </section>
 
-        <FormularioAnalisis />
-      </main>
+            <PanelBusquedaOfertas keywordsIniciales={keywords} />
+          </div>
+        </main>
+      </div>
     </>
   );
 }

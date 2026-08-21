@@ -28,6 +28,15 @@ Colores de estado, **separados del acento de marca a propósito** (nunca se usa 
 | `--color-amber` / `text-amber` | `#9A6B12` | Badge de atención — prioridad media, esperando respuesta. |
 | `--color-amber-tint` / `bg-amber-tint` | `#FBF1DD` | Fondo del badge warning. |
 
+Acentos de identidad de los tres trackers (`CAMBIOS.md`, 20/08/2026) — **no son colores de estado**, son el "de un vistazo, ¿en qué tracker estoy?" de cada uno. Contactos reusa `--color-primary` (es el tracker de relaciones, el azul ya representa eso en toda la app); Candidaturas y Contenido tienen tono propio, elegido para no chocar entre sí ni con el verde/ámbar de estado de arriba:
+
+| Token | Hex | Uso |
+|---|---|---|
+| `--color-candidaturas` / `text-candidaturas`, `bg-candidaturas` | `#0F7A6B` | Acento del tracker Candidaturas — badge de sección, botones primarios del módulo, número "activas" del resumen. |
+| `--color-candidaturas-tint` / `bg-candidaturas-tint` | `#E3F2F0` | Fondo del badge de sección de Candidaturas. |
+| `--color-contenido` / `text-contenido`, `bg-contenido` | `#6B4A99` | Acento del tracker Contenido — badge de sección, botones primarios del módulo, pill de estado en la agenda. |
+| `--color-contenido-tint` / `bg-contenido-tint` | `#EFE9F6` | Fondo del badge de sección de Contenido. |
+
 ### Por qué no es el azul de LinkedIn
 
 `#0A66C2` (LinkedIn) es H210° S90% L40% — muy saturado y luminoso, lee "red social". `#1D4E8C` (acá) es H214° S64% L33% — mismo matiz general, pero bajado en saturación y luminosidad: un azul más denso, más "asesor editorial" que "plataforma social". El fondo tampoco es el `#F3F2EF` literal de LinkedIn (que tiene sesgo cálido/beige) — `#F5F6F8` tiene sesgo frío, coherente con el resto de la paleta en vez de un gris genérico sin relación con los demás tokens.
