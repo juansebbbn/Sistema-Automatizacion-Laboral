@@ -3,6 +3,7 @@ import BarraLateralSeccion from "@/components/BarraLateralSeccion";
 import ToggleVista from "@/components/trackers/ToggleVista";
 import AgendaContenido from "@/components/trackers/contenido/AgendaContenido";
 import TableroContenido from "@/components/trackers/contenido/TableroContenido";
+import TablaContenido from "@/components/trackers/contenido/TablaContenido";
 import FormularioNuevoItemContenido from "@/components/trackers/contenido/FormularioNuevoItemContenido";
 import { llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
@@ -30,7 +31,7 @@ export default async function PaginaTrackerContenido({
     redirigirSiSesionInvalida(error);
   }
 
-  const vistaActual = vista === "tablero" ? "tablero" : "agenda";
+  const vistaActual = vista === "tablero" ? "tablero" : vista === "tabla" ? "tabla" : "agenda";
 
   return (
     <>
@@ -40,20 +41,25 @@ export default async function PaginaTrackerContenido({
         <main className="min-w-0 flex-1">
           <div className="max-w-6xl space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h1 className="text-2xl font-semibold text-ink">Tracker de contenido ({items.length})</h1>
+              <h1 className="text-2xl font-semibold text-ink">Seguimiento de contenido ({items.length})</h1>
               <ToggleVista
                 base="/contenido/tracker"
                 vistaActual={vistaActual}
                 opciones={[
                   { valor: "", etiqueta: "Agenda" },
                   { valor: "tablero", etiqueta: "Tablero" },
+                  { valor: "tabla", etiqueta: "Tabla" },
                 ]}
               />
             </div>
 
             <FormularioNuevoItemContenido contactos={contactos} />
 
-            {items.length === 0 ? (
+            {/* CAMBIOS.md (22/08/2026): la tabla se muestra siempre, con todas sus columnas, aunque
+                todavía no haya contenido cargado. */}
+            {vistaActual === "tabla" ? (
+              <TablaContenido items={items} contactos={contactos} />
+            ) : items.length === 0 ? (
               <p className="rounded-lg border border-dashed border-border bg-white p-8 text-center text-sm text-slate-soft">
                 Todavía no cargaste contenido. Sumá tu primera idea.
               </p>

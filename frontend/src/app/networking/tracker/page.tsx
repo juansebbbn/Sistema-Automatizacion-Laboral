@@ -36,7 +36,7 @@ export default async function PaginaTrackerContactos({
           <div className="max-w-5xl space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h1 className="text-2xl font-semibold text-ink">Tracker de contactos ({contactos.length})</h1>
+                <h1 className="text-2xl font-semibold text-ink">Seguimiento de contactos ({contactos.length})</h1>
                 <p className="mt-1 text-slate">
                   A quién conocés, en qué etapa está la relación y cuál es el próximo paso.
                 </p>
@@ -51,12 +51,14 @@ export default async function PaginaTrackerContactos({
               />
             </div>
 
-            {contactos.length === 0 ? (
+            {/* CAMBIOS.md (22/08/2026): la tabla se muestra siempre, con todas sus columnas, aunque
+                todavía no haya contactos cargados. */}
+            {vistaActual === "tabla" ? (
+              <TablaContactos contactos={contactos} />
+            ) : contactos.length === 0 ? (
               <p className="rounded-lg border border-dashed border-border bg-white p-8 text-center text-sm text-slate-soft">
                 Todavía no cargaste contactos — hacelo desde &quot;Carga de contactos&quot;.
               </p>
-            ) : vistaActual === "tabla" ? (
-              <TablaContactos contactos={contactos} />
             ) : (
               <TableroContactos contactos={contactos} />
             )}

@@ -159,6 +159,7 @@ public class ContactoServicio {
         if (solicitud.canalPreferido() != null) contacto.setCanalPreferido(solicitud.canalPreferido());
         if (solicitud.notas() != null) contacto.setNotas(solicitud.notas());
         if (solicitud.tags() != null) contacto.setTags(solicitud.tags());
+        if (solicitud.urlLinkedin() != null) contacto.setUrlLinkedin(solicitud.urlLinkedin());
 
         recalcularScore(contacto, LocalDate.now());
         return ContactoRespuesta.desdeEntidad(contactoRepositorio.save(contacto));

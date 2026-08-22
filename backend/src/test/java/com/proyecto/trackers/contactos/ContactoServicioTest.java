@@ -123,7 +123,7 @@ class ContactoServicioTest {
         when(perfilServicio.obtenerSiExiste()).thenReturn(Optional.empty());
 
         var respuesta = servicio.actualizar(id, new ActualizarContactoSolicitud(
-                null, null, null, null, "contactado", null, null, null, null, null, null));
+                null, null, null, null, "contactado", null, null, null, null, null, null, null));
 
         assertThat(respuesta.etapa()).isEqualTo("contactado");
         assertThat(respuesta.notas()).isEqualTo("nota original"); // no vino en el body, no se toca

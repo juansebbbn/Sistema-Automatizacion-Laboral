@@ -99,6 +99,10 @@ public class CandidaturaServicio {
         if (solicitud.urlOferta() != null) candidatura.setUrlOferta(solicitud.urlOferta());
         if (solicitud.notas() != null) candidatura.setNotas(solicitud.notas());
         if (solicitud.contactoId() != null) vincularContacto(candidatura, solicitud.contactoId());
+        if (solicitud.scoreCompatibilidad() != null) candidatura.setScoreCompatibilidad(solicitud.scoreCompatibilidad());
+        if (solicitud.tipoContacto() != null) candidatura.setTipoContacto(solicitud.tipoContacto());
+        if (solicitud.valorContacto() != null) candidatura.setValorContacto(solicitud.valorContacto());
+        if (solicitud.recomendacionContacto() != null) candidatura.setRecomendacionContacto(solicitud.recomendacionContacto());
 
         return CandidaturaRespuesta.desdeEntidad(candidaturaRepositorio.save(candidatura));
     }

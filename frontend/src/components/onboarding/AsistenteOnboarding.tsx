@@ -111,13 +111,19 @@ function estadoInicial(perfil: PerfilMarcaPersonal | null): EstadoOnboarding {
 
 export default function AsistenteOnboarding({ perfilInicial }: { perfilInicial: PerfilMarcaPersonal | null }) {
   const router = useRouter();
+  const perfilYaCompleto = perfilInicial !== null && perfilInicial.bloquesCompletados >= 5;
   const [estado, setEstado] = useState<EstadoOnboarding>(() => estadoInicial(perfilInicial));
   const [pasoActual, setPasoActual] = useState(
-    perfilInicial ? Math.min(perfilInicial.bloquesCompletados + 1, 5) : 1
+    perfilInicial && !perfilYaCompleto ? Math.min(perfilInicial.bloquesCompletados + 1, 5) : 1
   );
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [completado, setCompletado] = useState(false);
+  // Pedido puntual: si el perfil ya está completo, al entrar a "Primeros pasos" no hay que
+  // arrancar directo en el formulario del bloque 5 (lo que hacía `pasoActual` de arriba antes de
+  // este cambio) — primero se avisa "perfil completado" y se ofrece la opción de recorrerlo para
+  // editarlo, arrancando el recorrido siempre desde el bloque 1.
+  const [revisando, setRevisando] = useState(!perfilYaCompleto);
 
   function actualizar<C extends keyof EstadoOnboarding>(campo: C, valor: EstadoOnboarding[C]) {
     setEstado((anterior) => ({ ...anterior, [campo]: valor }));
@@ -197,20 +203,32 @@ export default function AsistenteOnboarding({ perfilInicial }: { perfilInicial: 
     }
   }
 
-  if (completado) {
+  if (completado || (perfilYaCompleto && !revisando)) {
     return (
       <div className="mx-auto max-w-xl space-y-4 rounded-lg border border-border bg-white p-8 text-center shadow-sm">
-        <h2 className="text-xl font-semibold text-ink">Perfil de marca personal completo</h2>
+        <h2 className="text-xl font-semibold text-ink">Perfil de marca personal completado</h2>
         <p className="text-slate">
-          Este perfil ya se usa como contexto para el resto del sistema. Podés volver acá cuando
-          quieras para actualizarlo.
+          Este perfil ya se usa como contexto para el resto del sistema. Podés recorrerlo de nuevo
+          cuando quieras para revisar o editar cualquier respuesta.
         </p>
-        <button
-          onClick={() => router.push("/perfil")}
-          className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark"
-        >
-          Continuar al auditor de perfil
-        </button>
+        <div className="flex flex-col items-center justify-center gap-2 sm:flex-row">
+          <button
+            onClick={() => {
+              setPasoActual(1);
+              setCompletado(false);
+              setRevisando(true);
+            }}
+            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark"
+          >
+            Revisar y editar mi perfil
+          </button>
+          <button
+            onClick={() => router.push("/perfil")}
+            className="rounded-md border border-border px-4 py-2 text-sm font-medium text-ink hover:bg-primary-tint"
+          >
+            Continuar al auditor de perfil
+          </button>
+        </div>
       </div>
     );
   }

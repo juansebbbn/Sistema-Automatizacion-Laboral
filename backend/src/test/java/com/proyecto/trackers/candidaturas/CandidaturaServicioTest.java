@@ -51,7 +51,8 @@ class CandidaturaServicioTest {
         when(candidaturaRepositorio.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         var respuesta = servicio.actualizar(id, new ActualizarCandidaturaSolicitud(
-                null, null, null, "primera_entrevista", null, null, null, null, null, null, null));
+                null, null, null, "primera_entrevista", null, null, null, null, null, null, null,
+                null, null, null, null));
 
         assertThat(respuesta.etapa()).isEqualTo("primera_entrevista");
         assertThat(respuesta.empresa()).isEqualTo("Mercado Libre");

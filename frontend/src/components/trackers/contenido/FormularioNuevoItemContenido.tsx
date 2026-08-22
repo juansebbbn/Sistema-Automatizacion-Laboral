@@ -50,7 +50,7 @@ export default function FormularioNuevoItemContenido({ contactos }: { contactos:
     return (
       <button
         onClick={() => setAbierto(true)}
-        className="rounded-md bg-contenido px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+        className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark"
       >
         + Nuevo contenido
       </button>
@@ -61,7 +61,7 @@ export default function FormularioNuevoItemContenido({ contactos }: { contactos:
     <form onSubmit={crear} className="space-y-3 rounded-lg border border-border bg-white p-5 shadow-sm">
       <div className="flex items-center justify-between">
         <h2 className="text-sm font-semibold text-ink">Nuevo contenido</h2>
-        <button type="button" onClick={() => setAbierto(false)} className="text-xs text-slate-soft hover:text-contenido">
+        <button type="button" onClick={() => setAbierto(false)} className="text-xs text-slate-soft hover:text-primary">
           Cancelar
         </button>
       </div>
@@ -119,7 +119,7 @@ export default function FormularioNuevoItemContenido({ contactos }: { contactos:
       <button
         type="submit"
         disabled={guardando}
-        className="rounded-md bg-contenido px-4 py-2 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+        className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-dark disabled:opacity-50"
       >
         {guardando ? "Guardando..." : "Crear contenido"}
       </button>

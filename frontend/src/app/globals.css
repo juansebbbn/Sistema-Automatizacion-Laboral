@@ -16,6 +16,18 @@
   color-scheme: light;
 }
 
+/* El botón "Ver cómo funciona" del landing salta a #como-funciona dentro de la misma página —
+   sin esto el navegador la corta de golpe en vez de scrollear. */
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
+
 /*
  * Identidad "Azul Trayectoria" (CAMBIOS.md, 20/08/2026 — documentacion/DISENO.md tiene la
  * paleta completa y el porqué de cada color, incluida la comparación con el azul de LinkedIn).
@@ -30,6 +42,14 @@
   --color-primary: #1d4e8c;
   --color-primary-dark: #153a69;
   --color-primary-tint: #e7eff8;
+  /*
+   * Extremos del degradé de .landing-hero (más abajo en este archivo), promovidos a tokens
+   * propios porque la sección "Ver cómo funciona" del landing (components/landing/ComoFunciona.tsx)
+   * los reusa para su propia continuidad visual con el hero — antes vivían solo como literales
+   * sueltos dentro del gradiente, sin nombre.
+   */
+  --color-primary-light: #3e72ae;
+  --color-primary-deep: #0b1f3a;
 
   --color-ink: #16202c;
   --color-slate: #5c6b7a;

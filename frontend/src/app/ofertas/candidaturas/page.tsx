@@ -43,7 +43,7 @@ export default async function PaginaCandidaturas({
         <main className="min-w-0 flex-1">
           <div className="max-w-6xl space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h1 className="text-2xl font-semibold text-ink">Tracker de candidaturas laborales</h1>
+              <h1 className="text-2xl font-semibold text-ink">Seguimiento de candidaturas laborales</h1>
               <ToggleVista
                 base="/ofertas/candidaturas"
                 vistaActual={vistaActual}
@@ -58,12 +58,15 @@ export default async function PaginaCandidaturas({
 
             <FormularioNuevaCandidatura contactos={contactos} />
 
-            {candidaturas.length === 0 ? (
+            {/* CAMBIOS.md (22/08/2026): la tabla se muestra siempre, con todas sus columnas, aunque
+                todavía no haya candidaturas cargadas — antes, con la lista vacía, ni la tabla ni el
+                tablero llegaban a montarse. */}
+            {vistaActual === "tabla" ? (
+              <TablaCandidaturas candidaturas={candidaturas} contactos={contactos} />
+            ) : candidaturas.length === 0 ? (
               <p className="rounded-lg border border-dashed border-border bg-white p-8 text-center text-sm text-slate-soft">
                 Todavía no cargaste candidaturas. Creá una o guardá una oferta desde la búsqueda.
               </p>
-            ) : vistaActual === "tabla" ? (
-              <TablaCandidaturas candidaturas={candidaturas} />
             ) : (
               <TableroCandidaturas candidaturas={candidaturas} />
             )}

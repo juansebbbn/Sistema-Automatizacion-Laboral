@@ -40,7 +40,7 @@ export default function PaginaLanding() {
 
         <div className="mt-10 flex flex-wrap justify-center gap-3.5">
           <Link
-            href="/teoria"
+            href="/como-funciona"
             className="rounded-md border border-white/20 bg-white/6 px-6 py-3.5 font-data text-[12.5px] font-semibold uppercase tracking-wide text-white transition-colors hover:bg-white/12"
           >
             Ver cómo funciona
