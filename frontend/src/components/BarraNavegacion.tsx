@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname } from "next/navigation";
+import BotonCerrarSesion, { IconoCerrarSesion } from "@/components/BotonCerrarSesion";
 
 // CAMBIOS.md (20/08/2026): se saca "Inicio" (ya no hay dashboard propio, "/" redirige directo a
 // /onboarding) y Teoría pasa al final — es contenido de referencia/consulta, no un paso de flujo
@@ -23,11 +24,16 @@ import { usePathname, useRouter } from "next/navigation";
 // backend) no se tocaron — el pedido fue puntual sobre el nombre visible, no sobre la URL ni la
 // arquitectura, y renombrar eso hubiese sido un cambio mucho más grande e innecesario para lo
 // pedido.
+// "Contactos" enlaza directo al tracker (Seguimiento pasó a ser el default de esa sección,
+// pedido puntual del usuario), pero "activo" tiene que seguir cubriendo toda la sección
+// /networking/* (incluida /networking, la carga de CSV) — por eso lleva `prefijoActivo` propio
+// en vez de derivarlo de `href` como el resto de los enlaces.
 const ENLACES = [
   { href: "/onboarding", etiqueta: "Primeros pasos" },
   { href: "/ofertas", etiqueta: "Ofertas" },
   { href: "/contenido", etiqueta: "Contenido" },
-  { href: "/networking", etiqueta: "Contactos" },
+  { href: "/networking/tracker", etiqueta: "Contactos", prefijoActivo: "/networking" },
+  { href: "/empresas", etiqueta: "Empresas" },
   { href: "/perfil", etiqueta: "Auditor de perfil" },
   { href: "/teoria", etiqueta: "Teoría" },
 ];
@@ -35,7 +41,7 @@ const ENLACES = [
 // Iconos funcionales (documentacion/DISENO.md: "sin iconografía decorativa ni ilustraciones — los
 // únicos símbolos son funcionales", ya lo cumplían el ✕/☰ del menú mobile y el ✓ del onboarding).
 // Trazo simple en currentColor para heredar el color del texto que los rodea, sin sumar una
-// librería de iconos completa para estos dos casos puntuales.
+// librería de iconos completa (mismo criterio en IconoCerrarSesion, components/BotonCerrarSesion.tsx).
 function IconoCampana({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} className={className} aria-hidden>
@@ -70,15 +76,8 @@ function IconoUsuario({ className }: { className?: string }) {
 // ningún ancla visual de identidad en la barra). El foco visible de cada link/botón lo cubre la
 // regla global :focus-visible de globals.css, no hace falta repetirla acá.
 export default function BarraNavegacion() {
-  const router = useRouter();
   const pathname = usePathname();
   const [menuAbierto, setMenuAbierto] = useState(false);
-
-  async function cerrarSesion() {
-    await fetch("/api/auth/logout", { method: "POST" });
-    router.push("/");
-    router.refresh();
-  }
 
   function esActivo(href: string) {
     return pathname.startsWith(href);
@@ -88,25 +87,28 @@ export default function BarraNavegacion() {
     <nav className="border-b border-border bg-white px-4 sm:px-6">
       <div className="flex items-center justify-between py-3">
         <div className="flex items-center gap-6">
-          <Link href="/onboarding" className="rounded-sm font-display text-[15px] font-bold tracking-tight text-primary">
+          <Link href="/onboarding" className="rounded-sm font-display text-[15px] font-bold tracking-tight text-orange-500">
             marca·personal
           </Link>
 
           <div className="hidden gap-1 md:flex">
-            {ENLACES.map((enlace) => (
-              <a
-                key={enlace.href}
-                href={enlace.href}
-                aria-current={esActivo(enlace.href) ? "page" : undefined}
-                className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
-                  esActivo(enlace.href)
-                    ? "bg-primary text-white"
-                    : "text-slate hover:bg-primary-tint hover:text-primary"
-                }`}
-              >
-                {enlace.etiqueta}
-              </a>
-            ))}
+            {ENLACES.map((enlace) => {
+              const activo = esActivo(enlace.prefijoActivo ?? enlace.href);
+              return (
+                <a
+                  key={enlace.href}
+                  href={enlace.href}
+                  aria-current={activo ? "page" : undefined}
+                  className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+                    activo
+                      ? "bg-primary text-white"
+                      : "text-slate hover:bg-primary-tint hover:text-primary"
+                  }`}
+                >
+                  {enlace.etiqueta}
+                </a>
+              );
+            })}
           </div>
         </div>
 
@@ -136,31 +138,45 @@ export default function BarraNavegacion() {
           >
             <IconoCampana className="h-5 w-5" />
           </Link>
-          <button
-            onClick={cerrarSesion}
-            className="flex items-center gap-1.5 whitespace-nowrap rounded-sm text-sm text-slate-soft hover:text-primary"
+          <Link
+            href="/cuenta"
+            aria-label="Mi cuenta"
+            aria-current={esActivo("/cuenta") ? "page" : undefined}
+            className={`rounded-md p-1.5 transition-colors ${
+              esActivo("/cuenta")
+                ? "bg-primary text-white"
+                : "text-slate-soft hover:bg-primary-tint hover:text-primary"
+            }`}
           >
             <IconoUsuario className="h-5 w-5" />
-            Cerrar sesión
-          </button>
+          </Link>
+          <BotonCerrarSesion
+            className="rounded-md p-1.5 text-slate-soft transition-colors hover:bg-primary-tint hover:text-primary"
+          >
+            <span className="sr-only">Cerrar sesión</span>
+            <IconoCerrarSesion className="h-5 w-5" />
+          </BotonCerrarSesion>
         </div>
       </div>
 
       {menuAbierto && (
         <div className="flex flex-col gap-1 border-t border-border py-3 md:hidden">
-          {ENLACES.map((enlace) => (
-            <a
-              key={enlace.href}
-              href={enlace.href}
-              onClick={() => setMenuAbierto(false)}
-              aria-current={esActivo(enlace.href) ? "page" : undefined}
-              className={`rounded-md px-3 py-2 text-sm font-medium ${
-                esActivo(enlace.href) ? "bg-primary text-white" : "text-ink hover:bg-primary-tint"
-              }`}
-            >
-              {enlace.etiqueta}
-            </a>
-          ))}
+          {ENLACES.map((enlace) => {
+            const activo = esActivo(enlace.prefijoActivo ?? enlace.href);
+            return (
+              <a
+                key={enlace.href}
+                href={enlace.href}
+                onClick={() => setMenuAbierto(false)}
+                aria-current={activo ? "page" : undefined}
+                className={`rounded-md px-3 py-2 text-sm font-medium ${
+                  activo ? "bg-primary text-white" : "text-ink hover:bg-primary-tint"
+                }`}
+              >
+                {enlace.etiqueta}
+              </a>
+            );
+          })}
           <a
             href="/notificaciones"
             onClick={() => setMenuAbierto(false)}
@@ -172,13 +188,21 @@ export default function BarraNavegacion() {
             <IconoCampana className="h-4 w-4" />
             Notificaciones
           </a>
-          <button
-            onClick={cerrarSesion}
-            className="flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-slate-soft hover:bg-primary-tint hover:text-primary"
+          <a
+            href="/cuenta"
+            onClick={() => setMenuAbierto(false)}
+            aria-current={esActivo("/cuenta") ? "page" : undefined}
+            className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium ${
+              esActivo("/cuenta") ? "bg-primary text-white" : "text-ink hover:bg-primary-tint"
+            }`}
           >
             <IconoUsuario className="h-4 w-4" />
+            Mi cuenta
+          </a>
+          <BotonCerrarSesion className="flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-slate-soft hover:bg-primary-tint hover:text-primary">
+            <IconoCerrarSesion className="h-4 w-4" />
             Cerrar sesión
-          </button>
+          </BotonCerrarSesion>
         </div>
       )}
     </nav>
