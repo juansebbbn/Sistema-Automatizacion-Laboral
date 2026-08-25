@@ -79,6 +79,10 @@ export default function PanelKeywords({ keywords, onGenerar, onAgregarManual, on
 
       <div className="mt-4 border-t border-border pt-4">
         <p className="text-xs font-medium text-ink">Tus keywords propias</p>
+        <p className="mt-1 text-xs text-slate-soft">
+          Agregar keywords a mano es opcional — el sistema suele encontrar mejores resultados
+          dejando que se generen solas a partir de tu perfil.
+        </p>
         {activasManuales.length > 0 && (
           <div className="mt-2 flex flex-wrap gap-1.5">
             {activasManuales.map((k) => (

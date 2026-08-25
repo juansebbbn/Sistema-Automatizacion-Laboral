@@ -29,8 +29,7 @@ export default async function PaginaOfertas() {
             <div>
               <h1 className="text-2xl font-semibold text-ink">Ofertas</h1>
               <p className="mt-1 text-slate">
-                Rankeadas según tu perfil de marca personal — sin mostrar de qué fuente técnica
-                vino cada una. Hasta 10 resultados por búsqueda.
+                Buscá ofertas rankeadas según tu perfil de marca personal.
               </p>
             </div>
 
