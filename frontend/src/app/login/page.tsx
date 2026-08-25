@@ -72,11 +72,11 @@ export default function PaginaLogin() {
       <div className="relative z-10 flex w-full max-w-sm flex-col items-center">
         <Link
           href="/"
-          className="mb-4 rounded-sm font-display text-4xl font-bold tracking-tight text-white"
+          className="mb-4 rounded-sm font-display text-4xl font-bold tracking-tight text-orange-400"
         >
           marca·personal
         </Link>
-        <p className="mb-8 max-w-[26ch] text-center text-sm leading-relaxed text-white/70">
+        <p className="mb-8 max-w-[26ch] text-balance text-center text-sm leading-relaxed text-white/70">
           Tu perfil, tu contenido y tus contactos, donde los dejaste.
         </p>
 

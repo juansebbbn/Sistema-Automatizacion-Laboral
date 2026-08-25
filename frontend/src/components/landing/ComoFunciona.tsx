@@ -53,13 +53,19 @@ export default function ComoFunciona() {
         <p className="mb-5 font-data text-xs font-semibold uppercase tracking-[0.14em] text-primary-light">
           Cómo funciona
         </p>
-        <h1 className="max-w-[20ch] text-[2rem] font-extrabold leading-[1.1] text-white sm:text-5xl">
-          Un sistema, cinco pasos, un solo objetivo: que tu próxima oportunidad te encuentre
-          preparado.
+        <h1 className="text-[2rem] font-extrabold leading-[1.15] text-white sm:text-5xl">
+          <span className="block">
+            <span className="text-orange-400">5</span> Pasos,
+          </span>
+          <span className="block">
+            <span className="text-orange-400">1</span> Sistema,
+          </span>
+          <span className="block">Tu trabajo.</span>
         </h1>
-        <p className="mt-6 max-w-[42ch] text-[17px] leading-relaxed text-white/70">
-          Cada módulo lee del anterior — por eso el orden importa. Así se ve el recorrido
-          completo, de punta a punta.
+        <p className="mt-6 max-w-[42ch] text-justify text-pretty text-[17px] leading-relaxed text-white/70">
+          Completá el cuestionario de primeros pasos con el mayor detalle posible — es la base de
+          los otros cuatro módulos. Cuanto más completo esté tu perfil, más preciso va a ser todo
+          lo que el sistema arme después.
         </p>
       </section>
 
@@ -86,10 +92,10 @@ export default function ComoFunciona() {
                 Primeros pasos
               </span>
             </div>
-            <h2 className="max-w-[17ch] text-[1.6rem] font-bold leading-[1.15] text-white sm:text-4xl">
+            <h2 className="max-w-[17ch] text-balance text-[1.6rem] font-bold leading-[1.15] text-white sm:text-4xl">
               Todo arranca con quién sos, no con qué buscás.
             </h2>
-            <p className="mt-4 max-w-[46ch] text-[1.02rem] leading-relaxed text-white/70">
+            <p className="mt-4 max-w-[46ch] text-justify text-pretty text-[1.02rem] leading-relaxed text-white/70">
               Un asistente de cinco bloques arma tu perfil de marca personal — objetivo, tono,
               logros, personalidad, ritmo de publicación. Cada mensaje y cada prioridad que el
               sistema genere después se construye desde acá.
@@ -192,10 +198,10 @@ export default function ComoFunciona() {
                 Búsqueda de ofertas
               </span>
             </div>
-            <h2 className="max-w-[17ch] text-[1.6rem] font-bold leading-[1.15] text-white sm:text-4xl">
+            <h2 className="max-w-[17ch] text-balance text-[1.6rem] font-bold leading-[1.15] text-white sm:text-4xl">
               La IA busca por vos, no al revés.
             </h2>
-            <p className="mt-4 max-w-[46ch] text-[1.02rem] leading-relaxed text-white/70">
+            <p className="mt-4 max-w-[46ch] text-justify text-pretty text-[1.02rem] leading-relaxed text-white/70">
               A partir de tu perfil, el sistema arma automáticamente la búsqueda ideal y la cruza
               contra fuentes reales de empleo por país y región. Vos revisás resultados ya
               ordenados por afinidad — nunca una lista genérica.
@@ -230,10 +236,10 @@ export default function ComoFunciona() {
                 Contenido
               </span>
             </div>
-            <h2 className="max-w-[17ch] text-[1.6rem] font-bold leading-[1.15] text-white sm:text-4xl">
+            <h2 className="max-w-[17ch] text-balance text-[1.6rem] font-bold leading-[1.15] text-white sm:text-4xl">
               La IA convierte un tema en un posteo con tu voz.
             </h2>
-            <p className="mt-4 max-w-[46ch] text-[1.02rem] leading-relaxed text-white/70">
+            <p className="mt-4 max-w-[46ch] text-justify text-pretty text-[1.02rem] leading-relaxed text-white/70">
               A partir de un tema — o un video de YouTube — el generador escribe el copy con tu
               tono y tu biblioteca de ejemplos, y lo revisa con una autocrítica automática antes
               de mostrártelo.
@@ -314,10 +320,10 @@ export default function ComoFunciona() {
                 Contactos
               </span>
             </div>
-            <h2 className="max-w-[17ch] text-[1.6rem] font-bold leading-[1.15] text-white sm:text-4xl">
+            <h2 className="max-w-[17ch] text-balance text-[1.6rem] font-bold leading-[1.15] text-white sm:text-4xl">
               Tu red, ordenada por con quién de verdad conviene hablar.
             </h2>
-            <p className="mt-4 max-w-[46ch] text-[1.02rem] leading-relaxed text-white/70">
+            <p className="mt-4 max-w-[46ch] text-justify text-pretty text-[1.02rem] leading-relaxed text-white/70">
               Importá tu Connections.csv de LinkedIn y cada contacto llega con un puntaje de
               alineación automático — empresa, rol, interacción previa — para saber a quién
               priorizar esta semana.
@@ -352,10 +358,10 @@ export default function ComoFunciona() {
                 Auditor
               </span>
             </div>
-            <h2 className="max-w-[17ch] text-[1.6rem] font-bold leading-[1.15] text-white sm:text-4xl">
+            <h2 className="max-w-[17ch] text-balance text-[1.6rem] font-bold leading-[1.15] text-white sm:text-4xl">
               Un espejo, campo por campo, antes de publicar nada.
             </h2>
-            <p className="mt-4 max-w-[46ch] text-[1.02rem] leading-relaxed text-white/70">
+            <p className="mt-4 max-w-[46ch] text-justify text-pretty text-[1.02rem] leading-relaxed text-white/70">
               Analiza tu perfil de LinkedIn — o la plataforma que uses — contra tu propia marca
               personal y te dice, por campo, qué está funcionando y qué no. Vos decidís qué
               cambiar.
@@ -393,10 +399,10 @@ export default function ComoFunciona() {
 
       {/* Cierre */}
       <section className="flex min-h-[70vh] flex-col items-center justify-center border-t border-white/10 px-6 py-20 text-center">
-        <h2 className="max-w-[18ch] text-[1.8rem] font-extrabold text-white sm:text-4xl">
+        <h2 className="max-w-[18ch] text-balance text-[1.8rem] font-extrabold text-white sm:text-4xl">
           Ese es el recorrido completo.
         </h2>
-        <p className="mt-5 max-w-[40ch] text-white/70">
+        <p className="mt-5 max-w-[40ch] text-justify text-pretty text-white/70">
           Cinco módulos que se alimentan entre sí, arrancando siempre por vos.
         </p>
         <div className="mt-10 flex flex-wrap justify-center gap-3.5">

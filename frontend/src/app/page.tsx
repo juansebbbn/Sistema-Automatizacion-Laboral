@@ -1,5 +1,21 @@
 import Link from "next/link";
 
+// Plataformas de ofertas (ver backend/.../ofertas/fuentes/*Cliente.java — mismos valores que
+// PLATAFORMAS en components/ofertas/PanelBusquedaOfertas.tsx) más LinkedIn, que no es una fuente
+// de ofertas del motor de búsqueda pero sí la plataforma central de la marca personal (auditor de
+// perfil, contenido, networking). Los logos son los reales de cada plataforma, bajados de sus
+// propios sitios y guardados en public/logos-plataformas/. Arbeitnow queda afuera: no tiene un
+// isotipo propio, solo el wordmark completo ("arbeitnow" en texto) o un favicon genérico sin
+// identidad de marca — ninguno de los dos funciona como "logo chico" junto al resto.
+const PLATAFORMAS = [
+  { nombre: "LinkedIn", archivo: "linkedin.png", url: "https://www.linkedin.com" },
+  { nombre: "RemoteOK", archivo: "remoteok.png", url: "https://remoteok.com" },
+  { nombre: "Get on Board", archivo: "getonboard.svg", url: "https://www.getonbrd.com" },
+  { nombre: "Torre.ai", archivo: "torre.png", url: "https://torre.ai" },
+  { nombre: "Adzuna", archivo: "adzuna.png", url: "https://www.adzuna.com" },
+  { nombre: "Jooble", archivo: "jooble.png", url: "https://jooble.org" },
+];
+
 // CAMBIOS.md (20/08/2026): "/" pasa a ser el landing público — la primera pantalla del sistema,
 // antes del login. proxy.ts ya redirige a cualquier usuario con sesión activa hacia /onboarding
 // antes de que esta página llegue a renderizar, así que acá adentro no hace falta ningún chequeo
@@ -29,10 +45,10 @@ export default function PaginaLanding() {
         </span>
 
         <h1 className="max-w-[16ch] text-center text-[40px] font-extrabold leading-[1.05] tracking-tight text-white sm:text-6xl">
-          Tu marca, sin fricción
+          Tu <span className="text-orange-400">marca</span>, sin fricción
         </h1>
 
-        <p className="mt-7 max-w-xl text-center text-[17px] leading-relaxed text-white/80">
+        <p className="mt-7 max-w-xl text-justify text-[17px] leading-relaxed text-white/80">
           Un copiloto personal que arma tu perfil de marca, audita tu presencia en LinkedIn,
           genera contenido con tu voz y prioriza a quién vale la pena contactar — todo en un solo
           lugar, sin bots ni automatismos dentro de ninguna plataforma.
@@ -51,6 +67,31 @@ export default function PaginaLanding() {
           >
             → Crear cuenta
           </Link>
+        </div>
+
+        <div className="mt-9 flex flex-col items-center gap-3">
+          <span className="font-data text-[10px] uppercase tracking-wider text-white/35">
+            Conectado con
+          </span>
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2.5">
+            {PLATAFORMAS.map((plataforma) => (
+              <a
+                key={plataforma.nombre}
+                href={plataforma.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={plataforma.nombre}
+                className="transition-transform duration-150 hover:scale-125"
+              >
+                {/* eslint-disable-next-line @next/next/no-img-element -- logos chicos decorativos (~24px de alto), no vale el overhead de next/image para esto */}
+                <img
+                  src={`/logos-plataformas/${plataforma.archivo}`}
+                  alt={plataforma.nombre}
+                  className="h-6 w-auto rounded-sm object-contain opacity-90 hover:opacity-100"
+                />
+              </a>
+            ))}
+          </div>
         </div>
       </div>
 

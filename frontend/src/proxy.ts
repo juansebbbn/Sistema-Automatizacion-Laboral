@@ -38,5 +38,7 @@ export function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  // logos-plataformas: logos de las fuentes de ofertas que se muestran en el landing público
+  // ("/") — un visitante sin sesión tiene que poder cargarlos igual que el resto del landing.
+  matcher: ["/((?!_next/static|_next/image|favicon.ico|logos-plataformas).*)"],
 };
