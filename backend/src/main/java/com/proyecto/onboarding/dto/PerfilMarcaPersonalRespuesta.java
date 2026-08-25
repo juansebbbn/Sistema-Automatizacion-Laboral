@@ -1,6 +1,6 @@
 package com.proyecto.onboarding.dto;
 
-import com.proyecto.onboarding.PerfilMarcaPersonal;
+import com.proyecto.onboarding.modelo.PerfilMarcaPersonal;
 import java.time.OffsetDateTime;
 import java.util.List;
 import java.util.UUID;

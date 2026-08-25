@@ -64,9 +64,17 @@ class JoobleCliente implements FuenteOfertas {
     }
 
     private OfertaExterna aOfertaExterna(Job job, String region, String pais) {
+        // Solo confiamos en el país/región pedidos si de verdad restringieron la búsqueda (Jooble
+        // recibió un "location" no vacío) — con pais null, "location" viaja vacío y Jooble busca
+        // en cualquier lado, así que estampar "region" igual sería inventar un dato (CAMBIOS.md:
+        // esto colaba ofertas de EE.UU./Canadá bajo la etiqueta "latam" cuando el usuario filtraba
+        // solo por región, sin país).
+        boolean paisRealmenteFiltrado = pais != null && !pais.isBlank();
         return new OfertaExterna(
                 job.link(), job.company(), job.title(), job.snippet(), job.link(),
-                pais, region, job.type(), job.salary(), null, "otras", fuenteInterna());
+                paisRealmenteFiltrado ? pais : null,
+                paisRealmenteFiltrado ? region : null,
+                job.type(), job.salary(), null, "jooble", fuenteInterna());
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)

@@ -1,6 +1,6 @@
 package com.proyecto.trackers.candidaturas.dto;
 
-import com.proyecto.trackers.candidaturas.EventoCandidatura;
+import com.proyecto.trackers.candidaturas.modelo.EventoCandidatura;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;

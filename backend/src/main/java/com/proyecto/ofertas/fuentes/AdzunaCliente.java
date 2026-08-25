@@ -91,7 +91,7 @@ class AdzunaCliente implements FuenteOfertas {
         return new OfertaExterna(
                 r.id(), nombreEmpresa(r), r.title(), r.description(), r.redirectUrl(),
                 pais, region, null, formatearSalario(r), parsearFecha(r.created()),
-                "otras", fuenteInterna());
+                "adzuna", fuenteInterna());
     }
 
     private String nombreEmpresa(Resultado r) {

@@ -40,7 +40,7 @@ app:
     expiracion-minutos: 10080
   admin:
     # Credenciales usadas SOLO para crear un usuario admin la primera vez que arranca la app con
-    # la tabla "usuarios" vacía (ver com.proyecto.auth.BootstrapUsuarioAdmin) — conveniencia de
+    # la tabla "usuarios" vacía (ver com.proyecto.auth.servicio.BootstrapUsuarioAdmin) — conveniencia de
     # arranque, no el único punto de alta: cualquiera puede registrarse por POST /api/auth/registro.
     email: ${ADMIN_EMAIL:admin@ejemplo.com}
     password-inicial: ${ADMIN_PASSWORD_INICIAL:cambiame}
@@ -58,7 +58,11 @@ anthropic:
   # claude-sonnet-5 balancea calidad/costo para prompts de negocio (auditor, contenido, ofertas)
   # — no hace falta el modelo más grande para este tipo de tareas de texto acotado.
   modelo: ${ANTHROPIC_MODELO:claude-sonnet-5}
-  max-tokens: ${ANTHROPIC_MAX_TOKENS:2048}
+  # 2048 se quedaba corto: el modelo a veces emite un bloque "thinking" antes del "text" (confirmado
+  # en producción, AnthropicCliente loguea los tipos de bloque recibidos) y ese razonamiento compite
+  # por el mismo presupuesto de max_tokens — con una respuesta larga (p. ej. la guía visual de
+  # "infografía") el JSON quedaba cortado a mitad de camino y fallaba el parseo intermitentemente.
+  max-tokens: ${ANTHROPIC_MAX_TOKENS:4096}
 
 # Fuentes externas de ofertas (SPEC.md sección 13) — vacío = esa fuente se saltea con gracia.
 fuentes-ofertas:

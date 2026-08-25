@@ -1,6 +1,6 @@
 package com.proyecto.contenido.dto;
 
-import com.proyecto.contenido.ImagenEjemploContenido;
+import com.proyecto.contenido.modelo.ImagenEjemploContenido;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 

@@ -11,9 +11,16 @@ import org.springframework.web.reactive.function.client.WebClient;
 import reactor.core.publisher.Mono;
 
 /**
- * Arbeitnow (documentacion/SPEC.md sección 5) — feed 100% remoto, API pública sin key. Uno de
- * los dos únicos clientes de este paquete que se pudieron probar contra la API real durante el
- * desarrollo (ver PROGRESO.md): el resto necesita credenciales que este entorno no tiene.
+ * Arbeitnow (documentacion/SPEC.md sección 5) — API pública sin key. Uno de los dos únicos
+ * clientes de este paquete que se pudieron probar contra la API real durante el desarrollo (ver
+ * PROGRESO.md): el resto necesita credenciales que este entorno no tiene.
+ *
+ * CORRECCIÓN (no era "feed 100% remoto" como se asumió originalmente): contra la API real, la
+ * enorme mayoría de las ofertas son puestos locales en ciudades alemanas (Arbeitnow es sobre todo
+ * una bolsa de empleo alemana) — solo una minoría trae el flag {@code remote:true}. Antes se le
+ * ponía "global"/"remoto" a absolutamente todas por igual, lo que hacía que ofertas de Alemania
+ * aparecieran aunque el usuario filtrara por otra región (ej. LATAM) — ver el filtro geográfico
+ * duro en BuscadorOfertasServicio, que depende de que acá el dato sea real.
  */
 @Component
 class ArbeitnowCliente implements FuenteOfertas {
@@ -53,15 +60,20 @@ class ArbeitnowCliente implements FuenteOfertas {
     }
 
     private OfertaExterna aOfertaExterna(Job job) {
+        // Solo lo que la propia API marca como remote:true es realmente abierto a cualquier país
+        // (ver corrección en el javadoc de la clase) — el resto queda con su ubicación real (no
+        // matchea ningún filtro de región/país, y el filtro geográfico duro de
+        // BuscadorOfertasServicio lo excluye si el usuario filtró por región/país).
+        boolean esRemotoVerificado = job.remote();
         return new OfertaExterna(
                 job.slug(),
                 job.companyName(),
                 job.title(),
                 limpiarHtml(job.description()),
                 job.url(),
-                null,
-                "global",
-                "remoto",
+                esRemotoVerificado ? null : job.location(),
+                esRemotoVerificado ? "global" : null,
+                esRemotoVerificado ? "remoto" : null,
                 null,
                 Instant.ofEpochSecond(job.createdAt()).atZone(ZoneOffset.UTC).toLocalDate(),
                 "arbeitnow",
@@ -84,6 +96,7 @@ class ArbeitnowCliente implements FuenteOfertas {
             String description,
             String url,
             String location,
+            boolean remote,
             @JsonProperty("created_at") long createdAt
     ) {
     }

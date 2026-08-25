@@ -1,6 +1,6 @@
 package com.proyecto.config;
 
-import com.proyecto.auth.JwtFiltroAutenticacion;
+import com.proyecto.auth.seguridad.JwtFiltroAutenticacion;
 import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,6 +17,7 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.CorsConfigurationSource;
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
+import com.proyecto.auth.servicio.UsuarioDetailsServicio;
 
 /**
  * API stateless con JWT (sin sesión de servidor, sin CSRF — no aplica porque no hay cookies de
@@ -79,7 +80,7 @@ public class SeguridadConfig {
 
     @Bean
     public DaoAuthenticationProvider authenticationProvider(
-            com.proyecto.auth.UsuarioDetailsServicio usuarioDetailsServicio, PasswordEncoder passwordEncoder) {
+            UsuarioDetailsServicio usuarioDetailsServicio, PasswordEncoder passwordEncoder) {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider();
         provider.setUserDetailsService(usuarioDetailsServicio);
         provider.setPasswordEncoder(passwordEncoder);

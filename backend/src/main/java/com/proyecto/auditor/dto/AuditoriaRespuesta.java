@@ -1,6 +1,6 @@
 package com.proyecto.auditor.dto;
 
-import com.proyecto.auditor.AuditoriaPerfil;
+import com.proyecto.auditor.modelo.AuditoriaPerfil;
 import java.time.OffsetDateTime;
 import java.util.UUID;
 

@@ -1,6 +1,6 @@
 package com.proyecto.trackers.contenido.dto;
 
-import com.proyecto.trackers.contenido.ItemContenido;
+import com.proyecto.trackers.contenido.modelo.ItemContenido;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.UUID;

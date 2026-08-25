@@ -1,6 +1,6 @@
 package com.proyecto.ofertas.dto;
 
-import com.proyecto.ofertas.OfertaCache;
+import com.proyecto.ofertas.modelo.OfertaCache;
 import java.time.LocalDate;
 import java.util.UUID;
 

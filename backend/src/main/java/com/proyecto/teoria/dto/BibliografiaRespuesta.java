@@ -1,6 +1,6 @@
 package com.proyecto.teoria.dto;
 
-import com.proyecto.teoria.Bibliografia;
+import com.proyecto.teoria.modelo.Bibliografia;
 import java.util.UUID;
 
 public record BibliografiaRespuesta(

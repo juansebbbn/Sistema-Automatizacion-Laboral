@@ -1,6 +1,6 @@
 package com.proyecto.trackers.contactos.dto;
 
-import com.proyecto.trackers.contactos.Contacto;
+import com.proyecto.trackers.contactos.modelo.Contacto;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.List;
