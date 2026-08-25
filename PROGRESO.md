@@ -2234,3 +2234,246 @@
 **Bloqueos o dudas (si aplica):**
 - Ninguno nuevo. Sigue pendiente la confirmación del usuario sobre el borrado de `CAMBIOS.md`/
   `SPEC.md`/`RESEARCH.md`/`DISENO.md`/`DEPLOY.md` (entradas anteriores).
+
+---
+
+## [25/08/2026] — Reorganización del backend: cada módulo dividido en controlador/servicio/excepcion/dto/modelo/repositorio
+
+**Hecho:**
+- Pedido: que cada módulo del backend (`auditor`, `auth`, `claude`, `common`, `contenido`, `ofertas`,
+  `onboarding`, `teoria`, `trackers/candidaturas`, `trackers/contactos`, `trackers/contenido`) quede
+  subdividido en subpaquetes por capa en vez de tener todas las clases sueltas al nivel del módulo.
+- Taxonomía aplicada de forma consistente en los 10 módulos (81 clases de `main` + 18 de `test`
+  movidas, más los imports/paquetes reescritos en todo el árbol):
+  - `controlador/` — `@RestController`.
+  - `servicio/` — `@Service` y también las clases-helper package-private que solo usa ESE
+    servicio (p. ej. `HashBusqueda`/`ScoreCompatibilidadOferta` con `BuscadorOfertasServicio`,
+    `ReglasPlataforma` con `AuditorServicio`, `SelectorEjemplos`/`SelectorImagenesEjemplo` con
+    `ContenidoServicio`, `CalculadoraScoreAlineacion`/`ImportadorConnectionsCsv` con
+    `ContactoServicio`) — se movieron junto a su único consumidor para no tener que hacerlas
+    públicas ni tocar su visibilidad original.
+  - `excepcion/` — excepciones de negocio (`extends RuntimeException`).
+  - `dto/` — ya existía en todos los módulos, no se tocó.
+  - `modelo/` — entidades `@Entity` y un par de value objects de dominio no persistidos que viven
+    junto a ellas (`ArchivoImagen`, `CatalogoFormatos` en `contenido`).
+  - `repositorio/` — interfaces Spring Data.
+  - Extras puntuales solo donde tenía sentido: `auth/seguridad/` para `JwtFiltroAutenticacion`
+    (un `Filter` de Spring Security, capa distinta a controlador/servicio) y `claude/cliente/`
+    para `AnthropicCliente` (cliente HTTP a una API externa, mismo criterio que
+    `ofertas/fuentes/*Cliente`).
+  - **Deliberadamente sin tocar:** `config/` (ya es un módulo de una sola capa, subdividirlo no
+    aporta nada), y las subcarpetas `ofertas/fuentes/` y `contenido/youtube/` — ya son paquetes
+    cohesivos por feature (implementaciones de una interfaz / un sub-feature autocontenido), meterle
+    otra capa de subdivisión encima las hacía más difíciles de leer, no más claras.
+- Mecánica del movimiento: script Python con el mapeo completo archivo-viejo → archivo-nuevo,
+  `git mv` uno por uno (para conservar historia), reescritura de la línea `package` de cada archivo
+  movido, y reescritura de todos los `import` explícitos del árbol completo (`main` + `test`) que
+  apuntaban a una clase movida. Sobre eso, un segundo script itera `mvn clean compile` /
+  `clean test-compile`, parsea los errores reales del compilador ("cannot find symbol", "package X
+  does not exist") y agrega el `import` que falta — así solo se agregan imports donde el compilador
+  confirma que hacen falta (evita imports de más).
+- Bugs propios encontrados y corregidos en el camino (no eran del código, eran de la reorganización):
+  - Dos imports de clase anidada (`AnthropicCliente.ImagenAdjunta`, `ImportadorConnectionsCsv.ContactoCsv`)
+    que el regex de reescritura de imports no pescó por tener algo después del nombre de la clase
+    movida antes del `;`.
+  - `BuscadorOfertasServicio` (y su método `buscar(...)`) eran package-private porque antes vivían
+    en el mismo paquete que `OfertasControlador` — al separarlos en `servicio/` y `controlador/`
+    hubo que hacerlos `public` (único caso real de este tipo en los 10 módulos).
+  - Una referencia totalmente calificada a mano (`com.proyecto.auth.UsuarioDetailsServicio` dentro
+    de `SeguridadConfig`, no un `import`) que tampoco pescaba el regex de imports.
+  - Un par de `{@link ClaseVieja}` en Javadoc que quedaron apuntando a una clase que cambió de
+    subpaquete — no rompen compilación pero se corrigieron para que el Javadoc siga siendo correcto.
+  - `application.yml`: un comentario que mencionaba `com.proyecto.auth.BootstrapUsuarioAdmin` se
+    actualizó a la ruta nueva (`auth.servicio.BootstrapUsuarioAdmin`).
+- Encontrado en el camino (no reorganización, entorno): `mvn` en esta máquina resuelve un
+  `JAVA_HOME` que apunta a un JDK 26 recién instalado por Homebrew (el genérico `openjdk`), mientras
+  que el proyecto pide Java 21 (`pom.xml`) y el `java` del PATH normal sí es el 21
+  (`openjdk@21`). Bajo JDK 26, Lombok no generaba los getters/setters de las entidades en un build
+  realmente limpio (`mvn clean compile`) — silenciosamente, sin error de Lombok, solo con
+  "cannot find symbol" en quien usara esos getters/setters. Esto **no lo causó esta reorganización**:
+  se confirmó corriendo `mvn clean compile` contra el código pre-reorganización (`git stash`) y
+  falló igual. Estaba enmascarado hasta ahora porque nadie corría `mvn clean` — el `target/classes`
+  viejo (compilado alguna vez con el JDK correcto) quedaba dando falsos positivos en compilaciones
+  incrementales. **Para compilar este backend en esta máquina hay que exportar
+  `JAVA_HOME=/opt/homebrew/opt/openjdk@21` antes de correr `mvn`** — no se tocó nada de
+  configuración global (`~/.mavenrc`, símlinks de Homebrew, etc.), quedó como exportación manual.
+
+**Verificado:**
+- `mvn clean compile` y `mvn clean test-compile` limpios (con `JAVA_HOME` al JDK 21) tras la
+  reorganización completa.
+- `mvn clean test`: 94 tests, 93 pasan. El único que falla
+  (`BuscadorOfertasServicioTest.buscar_conMasDeDiezOfertasCombinadas_capaAlTopeAntesDeCachear`,
+  espera 10 y ahora devuelve 15) es **preexistente y no relacionado** — el código de
+  `BuscadorOfertasServicio` ya traía, de una sesión anterior sin commitear, el tope subido de 10 a
+  40 (`MAXIMO_OFERTAS_POR_BUSQUEDA`, con un comentario explícito sobre por qué), pero el test nunca
+  se actualizó para reflejarlo. No se tocó ni el código ni el test — está fuera del alcance de este
+  pedido (reorganizar paquetes, no arreglar tests), pero queda anotado para no perderlo de vista.
+- Se revisaron a mano las clases "ambiguas" (no obviamente controlador/servicio/entidad) antes de
+  decidir dónde iban, para no adivinar: anotaciones (`@Service`, `@Entity`, `@RestController`,
+  `@Repository`), y sobre todo un grep de "quién usa esto" para las clases package-private, porque
+  varias tenían tests same-package (`HashBusquedaTest`, etc.) que exigían no romper esa visibilidad.
+- Grep final sobre todo `src/main` + `src/test` confirmando cero referencias colgantes (imports,
+  código, o comentarios) a las rutas de paquete viejas.
+- Frontend: no se tocó nada, el pedido era solo sobre el backend.
+
+**Pendiente / próximos pasos:**
+- Backend no se dejó corriendo (no hubo levante de servidor esta sesión, solo compilación y tests
+  vía Maven). Antes de levantarlo, recordar `export JAVA_HOME=/opt/homebrew/opt/openjdk@21`.
+- El test desactualizado de `BuscadorOfertasServicioTest` (ver arriba) sigue ahí, esperando que
+  alguien decida si el test estaba mal o si el tope de 40 fue un cambio no intencional.
+- Ninguno de los cambios de esta sesión está commiteado — junto con el resto del `git status` que
+  ya venía sucio de la sesión anterior (varios `M` en `frontend/` y otros archivos de `backend/`
+  sin relación con esta reorganización, preexistentes al empezar).
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno nuevo. Sigue pendiente la confirmación del usuario sobre el borrado de `CAMBIOS.md`/
+  `SPEC.md`/`RESEARCH.md`/`DISENO.md`/`DEPLOY.md` (entradas anteriores).
+
+---
+
+## [25/08/2026] — Módulo nuevo "Empresas": research automático con Claude (web search) + CRM básico
+
+**Hecho:**
+Módulo completo de punta a punta, a partir de un prompt del usuario con el spec detallado (modelo
+de datos, research con Claude, endpoints, y 3 pantallas de frontend). Implementado en el orden que
+pidió el propio prompt, confirmando con el usuario después del paso 1 y después dado el visto
+bueno ("segui hasta el final") para el resto sin cortes.
+
+- **Backend — modelo de datos** (`com.proyecto.empresas`, paquete nuevo, misma taxonomía
+  modelo/repositorio/servicio/controlador/dto/excepcion que el resto del backend desde la
+  reorganización del 25/08): migración `V14__crear_tablas_empresas.sql` (`empresas`,
+  `empresas_contactos`, `empresas_interacciones`, `empresas_research_snapshots`, todas con
+  `usuario_id`). Entidades `Empresa`, `ContactoEmpresa`, `InteraccionEmpresa` (enum
+  `TipoInteraccionEmpresa`: LLAMADA/EMAIL/REUNION/NOTA), `ResearchSnapshot`.
+- **Backend — CRUD** (`EmpresaServicio`/`EmpresaControlador`): `POST/GET/PUT /api/empresas`,
+  `GET /api/empresas/{id}` (detalle con contactos+interacciones+noticias del último research),
+  `POST /api/empresas/{id}/contactos`, `POST/GET /api/empresas/{id}/interacciones`. Listado con
+  paginación real (`Pageable`) — primera vez que se usa en el proyecto (el resto de los trackers
+  devuelve `List` sin paginar); se envuelve en un DTO propio `PaginaRespuesta<T>` en vez de
+  serializar `Page<T>` de Spring directo, para no acoplar el contrato JSON a los campos internos
+  de Spring Data.
+- **Backend — research con Claude** (`AnthropicCliente.generarJsonConBusquedaWeb`, nuevo método):
+  se extendió el cliente existente (que hasta ahora solo hacía `POST /v1/messages` sin tools) con
+  la tool server-side de búsqueda web (`web_search_20260209`, la variante con dynamic filtering —
+  `claude-sonnet-5`, el modelo configurado, la soporta). A diferencia del modo JSON normal, acá la
+  respuesta trae bloques intercalados (`server_tool_use`, `web_search_tool_result`, `text`) — se
+  concatenan todos los bloques de texto y se recolectan las fuentes (`url`/`title`) de los
+  resultados de búsqueda. También se endureció `extraerJson` (antes solo sacaba el wrapper
+  ```json ... ```) para buscar el primer `{` y extraer el bloque balanceado respetando llaves
+  dentro de strings — necesario porque con búsqueda web Claude es más propenso a agregar texto
+  alrededor del JSON pese a que el prompt se lo prohíbe explícitamente.
+  - `EmpresaResearchEjecutor` (bean separado de `EmpresaResearchService` a propósito: `@Async`
+    solo funciona a través del proxy de Spring, así que el método async no puede vivir en la
+    misma clase que lo invoca) tiene el prompt de sistema con el schema exacto del research y la
+    regla anti-alucinación remarcada como "la más importante de esta tarea" (criterio de
+    aceptación no negociable del prompt del usuario).
+  - Job asíncrono en memoria (`ResearchJobRegistro`, `ConcurrentHashMap`) — decisión explícita
+    (el prompt daba a elegir entre tabla o en memoria): el job es un estado transitorio de
+    segundos, no necesita sobrevivir un restart; lo que sí persiste para trazabilidad es el
+    `ResearchSnapshot`. `usuarioId` se resuelve SINCRÓNICAMENTE en `EmpresaResearchService` antes
+    de disparar el `@Async` — el `SecurityContext` de la request no se propaga solo al thread del
+    executor.
+  - **Decisión de diseño no resuelta explícitamente por el prompt**: el research de una empresa
+    nueva se dispara antes de que exista la fila en `empresas` (se confirma/edita y recién ahí se
+    guarda). `ResearchSnapshot.empresa` es nullable por eso, con `usuarioId` propio para aislar
+    por usuario mientras está "huérfano" — se linkea a la empresa recién creada pasando
+    `researchSnapshotId` en `POST /api/empresas` (o directo si es un refresco sobre una empresa
+    existente).
+  - Endpoints: `POST /api/empresas/research` (dispara, devuelve `jobId` en `PENDING` casi al
+    instante), `GET /api/empresas/research/{jobId}` (poll), `POST /api/empresas/{id}/research`
+    (refresco de una empresa existente — nunca pisa los campos solos, ver frontend).
+  - `AsyncConfig` (`@EnableAsync`, sin executor propio — usa el `applicationTaskExecutor` que
+    Spring Boot ya autoconfigura).
+- **Frontend — pantalla 1** (`/empresas/nueva`, `FormularioNuevaEmpresa`): toggle "Investigar con
+  IA" / "Cargar a mano". El modo IA hace polling cada 2.5s a `GET .../research/{jobId}`; al
+  completar muestra el formulario editable pre-completado con badge de confianza por campo
+  (`BadgeConfianza`: verde "alta", amarillo "media", gris "sin dato — completalo vos" cuando
+  Claude no encontró nada) y la fuente (URL) debajo de cada campo, más noticias recientes y
+  contactos sugeridos (informativo, no se crean solos). "Guardar empresa" manda
+  `researchSnapshotId` para el link. Si el job termina en `ERROR`, banner rojo con el mensaje real
+  del backend + "Volver a intentar" (nunca un estado vacío silencioso).
+- **Frontend — pantalla 2** (`/empresas`): listado con búsqueda (`BuscadorEmpresas`, actualiza el
+  query param `busqueda`) y paginación (`PaginacionEmpresas`) vía server component + `searchParams`
+  (mismo patrón que los trackers existentes, sin proxy para el GET).
+- **Frontend — pantalla 3** (`/empresas/{id}`): `SeccionDatosGenerales` (editable + "Actualizar
+  research" — el refresco NUNCA pisa los campos solo: muestra el resultado nuevo con badges y un
+  botón aparte "Aplicar valores encontrados a los campos", el usuario todavía tiene que apretar
+  "Guardar cambios" para persistir — mismo principio de confirmación que el alta), `SeccionNoticias`,
+  `SeccionContactos`, `SeccionInteracciones` (timeline, ya viene ordenado desc del backend).
+  Los 9 campos editables y sus mappers (`camposDesdeEmpresa`, `aplicarValoresResearch`,
+  `campoAActualizarDatos`) se compartieron en `components/empresas/camposEmpresa.ts` entre el
+  alta y el detalle para no duplicar la lista de campos en dos archivos.
+- Nav: `ENLACES_EMPRESAS` en `navegacion-secciones.ts` (sidebar de sección) + entrada "Empresas"
+  en la barra superior (`BarraNavegacion.tsx`), entre "Contactos" y "Auditor de perfil".
+
+**Bugs propios encontrados y corregidos durante la verificación (no eran parte del pedido, pero
+rompían el módulo):**
+- `EmpresaServicio.crear` tenía `@Transactional` (único uso en todo el backend — el resto de los
+  servicios no lo usa) — con eso el `INSERT` no flusheaba antes de armar la respuesta, así que
+  `creadoEn`/`actualizadoEn` volvían `null` en la respuesta de `POST /api/empresas`. Se sacó el
+  `@Transactional`, mismo criterio que el resto del código.
+- `Empresa` tenía colecciones `@OneToMany` (`contactos`, `interacciones`, `researchSnapshots`)
+  para armar el detalle — con `open-in-view: false` (ya configurado) y sin `@Transactional` en
+  ningún servicio, leerlas fuera de la sesión tiraba `LazyInitializationException` → 500 en
+  `GET /api/empresas/{id}`. Se sacaron las tres colecciones de la entidad (el borrado en cascada
+  ya lo resuelve el `on delete cascade` de la migración, no dependía de JPA) y `EmpresaServicio`
+  arma el detalle consultando `ContactoEmpresaRepository`/`InteraccionEmpresaRepository` directo,
+  mismo patrón que ya usaba `ContactoServicio.obtenerInteracciones`.
+- Faltaba exponer las noticias del último research en el detalle (pedido explícito del prompt,
+  "Sección de noticias recientes (si el research las trajo)") — se agregó `noticiasRecientes` a
+  `EmpresaDetalleRespuesta`, parseando el `datosJson` del snapshot más reciente de la empresa.
+
+**Verificado:**
+- Backend: `mvn clean compile` y `mvn clean test` limpios (94 tests, el único que falla —
+  `BuscadorOfertasServicioTest`— es preexistente y sin relación, documentado en la entrada del
+  25/08 anterior). Migración V14 aplicada contra Postgres real sin error, Hibernate validó las 4
+  entidades nuevas contra el esquema.
+- Backend end-to-end con `curl` real (login/registro, JWT real): crear empresa, listar, detalle,
+  actualizar, agregar contacto, agregar interacción (con y sin contacto, `responsable` con default
+  al email del usuario actual), listar interacciones (orden cronológico correcto), iniciar
+  research (`PENDING` → `ERROR` real por falta de `ANTHROPIC_API_KEY` en este entorno, con mensaje
+  claro — no hay forma de probar un research exitoso real sin la key), job inexistente (404),
+  refresco de research sobre empresa existente.
+- Frontend: `npx tsc --noEmit`, `eslint` y `npm run build` (producción) limpios — sin conflictos de
+  rutas entre `/api/empresas/[id]` y `/api/empresas/research` (Next.js prioriza el segmento
+  literal, igual que Spring).
+- **Frontend en navegador real** (Playwright headless, sin `chromium-cli` disponible en este
+  entorno — se armó un driver puntual con `playwright` directo, ya estaba en `node_modules`):
+  registro → alta manual de empresa → redirección al detalle → research con IA → error real por
+  falta de API key con banner claro y "Volver a intentar" que recupera el formulario → listado
+  (la empresa aparece) → búsqueda por razón social (filtra bien) → click en la fila navega al
+  detalle → agregar contacto → agregar interacción referenciando ese contacto (aparece con el tipo,
+  fecha y nombre del contacto correctos) → "Actualizar research" también falla con el mismo error
+  claro sin romper la página. Cero errores de consola/hidratación en todo el flujo. Screenshots
+  guardados en el scratchpad del job (no versionados).
+  - En el camino, la primera corrida encontró el bug real de `open-in-view`/`@Transactional` de
+    arriba (pantalla de error genérica de Next.js al entrar al detalle) — confirmado con los logs
+    del backend, corregido, y reverificado con una corrida limpia.
+
+**Decisiones técnicas tomadas (no explicitadas en el prompt del usuario):**
+- Nombres `ContactoEmpresa`/`InteraccionEmpresa` (no `Contacto`/`Interaccion` a secas) para no
+  chocar conceptualmente con `trackers.contactos.modelo.Contacto`/`InteraccionContacto` — son
+  conceptos distintos (red de networking personal vs. contacto puntual de una empresa del CRM).
+- `AnthropicCliente` se extendió en el lugar (no se armó un cliente HTTP nuevo ni se migró al SDK
+  oficial de Anthropic) para no romper la consistencia arquitectónica ya documentada en su propio
+  Javadoc (RestClient síncrono, llamada exclusiva desde el backend).
+- Tope de 5 búsquedas web por research (`MAX_BUSQUEDAS_WEB` en `EmpresaResearchEjecutor`) — cota
+  de costo/latencia razonable, no pedida explícitamente pero necesaria para no dejar la tool sin
+  límite.
+
+**Pendiente / próximos pasos:**
+- **Nunca se probó un research exitoso real contra la API de Claude** — este entorno no tiene
+  `ANTHROPIC_API_KEY` configurada. Antes de dar el módulo por completo en producción, correrlo una
+  vez con la key real y confirmar que el JSON que devuelve Claude matchea el schema esperado
+  (`DatosResearchEmpresa`) y que las fuentes se extraen bien de los bloques `web_search_tool_result`.
+- No hay endpoints de borrado (`DELETE`) para empresa/contacto/interacción — el prompt no los pedía
+  explícitamente y no se agregaron para no salirse del alcance pedido.
+- Quedaron usuarios y empresas de prueba (`browser-test-*@ejemplo.com`, `test-empresas@ejemplo.com`)
+  en la base de datos local de desarrollo del verificado end-to-end — no se limpiaron, mismo
+  criterio que otras sesiones cuando queda corriendo el entorno de desarrollo.
+- Backend y frontend quedaron corriendo al cierre de la sesión (recordar
+  `export JAVA_HOME=/opt/homebrew/opt/openjdk@21` para levantar el backend en esta máquina).
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno nuevo. Sigue pendiente la confirmación del usuario sobre el borrado de `CAMBIOS.md`/
+  `SPEC.md`/`RESEARCH.md`/`DISENO.md`/`DEPLOY.md` (entradas anteriores).

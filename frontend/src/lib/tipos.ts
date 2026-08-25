@@ -346,3 +346,158 @@ export interface CrearItemContenidoDatos {
 }
 
 export type ActualizarItemContenidoDatos = Partial<CrearItemContenidoDatos>;
+
+// Refleja UsuarioActualResponse del backend (GET /api/auth/yo) — datos de cuenta del usuario logueado.
+export interface UsuarioActual {
+  email: string;
+  creadoEn: string;
+}
+
+// Módulo "Empresas": research automático con Claude + CRM básico. Refleja los DTOs de
+// com.proyecto.empresas.
+export interface Empresa {
+  id: string;
+  razonSocial: string;
+  cuit: string | null;
+  sitioWeb: string | null;
+  rubro: string | null;
+  tamanioEstimado: string | null;
+  ubicacion: string | null;
+  facturacionEstimada: string | null;
+  empleadosEstimado: string | null;
+  linkedinUrl: string | null;
+  fechaUltimoResearch: string | null;
+  creadoEn: string;
+  actualizadoEn: string;
+}
+
+export interface NoticiaEmpresa {
+  titulo: string;
+  fecha: string | null;
+  url: string | null;
+  resumen: string | null;
+}
+
+export interface ContactoEmpresa {
+  id: string;
+  nombre: string;
+  cargo: string | null;
+  email: string | null;
+  telefono: string | null;
+  linkedinUrl: string | null;
+  creadoEn: string;
+}
+
+export type TipoInteraccionEmpresa = "LLAMADA" | "EMAIL" | "REUNION" | "NOTA";
+
+export interface InteraccionEmpresa {
+  id: string;
+  contactoId: string | null;
+  contactoNombre: string | null;
+  tipo: TipoInteraccionEmpresa;
+  fecha: string;
+  responsable: string;
+  resumen: string;
+  proximoPaso: string | null;
+  fechaProximoPaso: string | null;
+  creadoEn: string;
+}
+
+export interface EmpresaDetalle extends Empresa {
+  contactos: ContactoEmpresa[];
+  interacciones: InteraccionEmpresa[];
+  noticiasRecientes: NoticiaEmpresa[];
+}
+
+export interface PaginaEmpresas {
+  contenido: Empresa[];
+  pagina: number;
+  tamanioPagina: number;
+  totalElementos: number;
+  totalPaginas: number;
+}
+
+export interface CrearEmpresaDatos {
+  razonSocial: string;
+  cuit?: string | null;
+  sitioWeb?: string | null;
+  rubro?: string | null;
+  tamanioEstimado?: string | null;
+  ubicacion?: string | null;
+  facturacionEstimada?: string | null;
+  empleadosEstimado?: string | null;
+  linkedinUrl?: string | null;
+  researchSnapshotId?: string | null;
+}
+
+export type ActualizarEmpresaDatos = Partial<Omit<CrearEmpresaDatos, "researchSnapshotId">>;
+
+export interface CrearContactoEmpresaDatos {
+  nombre: string;
+  cargo?: string | null;
+  email?: string | null;
+  telefono?: string | null;
+  linkedinUrl?: string | null;
+}
+
+export interface CrearInteraccionEmpresaDatos {
+  contactoId?: string | null;
+  tipo: TipoInteraccionEmpresa;
+  fecha?: string | null;
+  responsable?: string | null;
+  resumen: string;
+  proximoPaso?: string | null;
+  fechaProximoPaso?: string | null;
+}
+
+// Research: cada campo investigado trae su procedencia — "confianza" es null si "valor" es null
+// (regla anti-alucinación, ver EmpresaResearchEjecutor en el backend).
+export interface CampoResearch {
+  valor: string | null;
+  fuente: string | null;
+  confianza: "alta" | "media" | null;
+}
+
+export interface ContactoSugeridoResearch {
+  nombre: string;
+  cargo: string | null;
+  fuenteUrl: string | null;
+}
+
+export interface DatosResearchEmpresa {
+  razonSocial: CampoResearch;
+  rubro: CampoResearch;
+  tamanioEstimado: CampoResearch;
+  ubicacion: CampoResearch;
+  facturacionEstimada: CampoResearch;
+  empleadosEstimado: CampoResearch;
+  sitioWeb: CampoResearch;
+  linkedinUrl: CampoResearch;
+  noticiasRecientes: NoticiaEmpresa[];
+  contactosSugeridos: ContactoSugeridoResearch[];
+}
+
+export interface FuenteConsultada {
+  url: string;
+  titulo: string | null;
+}
+
+export interface ResultadoResearch {
+  researchSnapshotId: string;
+  datos: DatosResearchEmpresa;
+  fuentesConsultadas: FuenteConsultada[];
+}
+
+export type EstadoResearchJob = "PENDING" | "COMPLETADO" | "ERROR";
+
+export interface ResearchJobRespuesta {
+  jobId: string;
+  estado: EstadoResearchJob;
+  resultado: ResultadoResearch | null;
+  error: string | null;
+}
+
+export interface ResearchSolicitud {
+  nombreEmpresa: string;
+  urlOpcional?: string | null;
+}

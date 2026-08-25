@@ -21,6 +21,7 @@ export const ENLACES_PERFIL = [
 // ser el módulo Networking).
 export const ENLACES_OFERTAS = [
   { href: "/ofertas", etiqueta: "Buscar ofertas" },
+  { href: "/ofertas/keywords", etiqueta: "Keywords de búsqueda" },
   { href: "/ofertas/analizar", etiqueta: "Analizar oferta puntual" },
   { href: "/ofertas/candidaturas", etiqueta: "Ver candidaturas" },
 ];
@@ -29,8 +30,14 @@ export const ENLACES_OFERTAS = [
 // del tracker (tablero/tabla de seguimiento) — dos pasos distintos del mismo flujo, cada uno con
 // su propia página en vez de compartir una sola pantalla larga.
 export const ENLACES_NETWORKING = [
-  { href: "/networking", etiqueta: "Carga de contactos" },
   { href: "/networking/tracker", etiqueta: "Seguimiento" },
+  { href: "/networking", etiqueta: "Carga de contactos" },
+];
+
+// Módulo "Empresas" — research automático con Claude + CRM básico de contactos/interacciones.
+export const ENLACES_EMPRESAS = [
+  { href: "/empresas", etiqueta: "Empresas" },
+  { href: "/empresas/nueva", etiqueta: "Nueva empresa" },
 ];
 
 // Categorías de teoría (documentacion/SPEC.md sección 11.3) — única fuente de verdad, usada tanto
