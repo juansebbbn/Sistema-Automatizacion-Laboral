@@ -1,15 +1,14 @@
 import BarraNavegacion from "@/components/BarraNavegacion";
 import BarraLateralSeccion from "@/components/BarraLateralSeccion";
-import FormularioNuevoContacto from "@/components/trackers/contactos/FormularioNuevoContacto";
 import FormularioImportarCsv from "@/components/trackers/contactos/FormularioImportarCsv";
 import { llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
 import { ENLACES_NETWORKING } from "@/lib/navegacion-secciones";
 import type { Contacto } from "@/lib/tipos";
 
-// Carga de contactos (CAMBIOS.md, 21/08/2026) — separada del tracker (/networking/tracker): acá
-// solo se agregan contactos (a mano o importando el CSV de LinkedIn), el seguimiento vive en la
-// otra página.
+// Carga de contactos (CAMBIOS.md, 21/08/2026) — separada del tracker (/networking/tracker). El
+// alta manual (antes acá también) se mudó al tracker (pedido puntual del usuario) — esta página
+// quedó dedicada exclusivamente a la importación masiva del CSV de LinkedIn.
 export default async function PaginaCargaContactos() {
   const token = await obtenerTokenSesion();
   let contactos: Contacto[];
@@ -29,16 +28,14 @@ export default async function PaginaCargaContactos() {
             <div>
               <h1 className="text-2xl font-semibold text-ink">Carga de contactos</h1>
               <p className="mt-2 text-slate">
-                Creá un contacto a mano o importá tus conexiones de LinkedIn — ya tenés{" "}
+                Importá tus conexiones de LinkedIn — ya tenés{" "}
                 {contactos.length} contacto{contactos.length === 1 ? "" : "s"} cargado
-                {contactos.length === 1 ? "" : "s"}.
+                {contactos.length === 1 ? "" : "s"}. Para agregar uno a mano, andá a{" "}
+                <a href="/networking/tracker" className="text-primary hover:underline">Seguimiento</a>.
               </p>
             </div>
 
-            <div className="flex flex-wrap gap-3">
-              <FormularioNuevoContacto />
-              <FormularioImportarCsv />
-            </div>
+            <FormularioImportarCsv />
           </div>
         </main>
       </div>

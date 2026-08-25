@@ -33,7 +33,7 @@ export default async function PaginaCandidaturas({
     redirigirSiSesionInvalida(error);
   }
 
-  const vistaActual = vista === "tabla" ? "tabla" : "tablero";
+  const vistaActual = vista === "tablero" ? "tablero" : "tabla";
 
   return (
     <>
@@ -48,8 +48,8 @@ export default async function PaginaCandidaturas({
                 base="/ofertas/candidaturas"
                 vistaActual={vistaActual}
                 opciones={[
-                  { valor: "", etiqueta: "Tablero" },
-                  { valor: "tabla", etiqueta: "Tabla" },
+                  { valor: "", etiqueta: "Tabla" },
+                  { valor: "tablero", etiqueta: "Tablero" },
                 ]}
               />
             </div>

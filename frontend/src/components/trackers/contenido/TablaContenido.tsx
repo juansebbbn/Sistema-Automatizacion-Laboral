@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import type { Contacto, ItemContenido } from "@/lib/tipos";
 import { ESTADOS_CONTENIDO, FORMATOS_CONTENIDO, PLATAFORMAS_CONTENIDO } from "./constantes";
 import { CeldaSelect, CeldaTexto } from "@/components/trackers/CeldasEditables";
+import ColumnaRedimensionable from "@/components/trackers/ColumnaRedimensionable";
 
 const CLASE_HOVER = "hover:bg-contenido-tint";
 
@@ -41,6 +42,25 @@ export default function TablaContenido({ items, contactos }: { items: ItemConten
     router.refresh();
   }
 
+  // Fila en blanco al final, tipo Excel (pedido puntual del usuario) — ver el mismo patrón en
+  // TablaCandidaturas.tsx. Único campo obligatorio acá: título. No hace falta estado propio para
+  // el valor tipeado: `CeldaTexto` ya maneja su borrador interno mientras se edita, y como el
+  // `valor` de esta celda es siempre "" (nunca hay una candidatura real detrás), al confirmar
+  // vuelve sola a mostrar el placeholder vacío.
+  const [creando, setCreando] = useState(false);
+
+  async function crearDesdeFilaVacia(titulo: string) {
+    if (!titulo.trim()) return;
+    setCreando(true);
+    const respuesta = await fetch("/api/trackers/contenido", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ titulo: titulo.trim(), estado: "idea" }),
+    });
+    setCreando(false);
+    if (respuesta.ok) router.refresh();
+  }
+
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-3">
@@ -58,21 +78,25 @@ export default function TablaContenido({ items, contactos }: { items: ItemConten
         </button>
       </div>
 
-      <div className="overflow-x-auto rounded-lg border border-border bg-white shadow-sm">
-        <table className="w-full min-w-[1500px] text-sm">
-          <thead className="border-b border-border bg-canvas text-left text-xs uppercase tracking-wide text-slate-soft">
+      {/* Pedido puntual del usuario: no solo las columnas, la tabla entera tiene que poder
+          agrandarse en los dos ejes — `resize` (nativo del navegador, sin JS) agrega el tirador
+          en la esquina inferior derecha para estirar alto Y ancho. El thead queda `sticky` porque,
+          con scroll interno, sin esto el encabezado desaparece apenas se baja una fila. */}
+      <div className="h-[420px] min-h-[160px] min-w-[320px] resize overflow-auto rounded-lg border border-border bg-white shadow-sm">
+        <table className="table-fixed text-sm">
+          <thead className="sticky top-0 z-10 border-b border-border bg-canvas text-left text-xs uppercase tracking-wide text-slate-soft">
             <tr>
-              <th className="px-3 py-2">Título</th>
-              <th className="px-3 py-2">Estado</th>
-              <th className="px-3 py-2">Plataforma</th>
-              <th className="px-3 py-2">Formato</th>
-              <th className="px-3 py-2">Fecha programada</th>
-              <th className="px-3 py-2">Fecha publicada</th>
-              <th className="px-3 py-2">URL publicado</th>
-              <th className="px-3 py-2">Contacto</th>
-              <th className="px-3 py-2">Notas / borrador</th>
-              <th className="px-3 py-2">Actualizado</th>
-              <th className="px-3 py-2">Detalle</th>
+              <ColumnaRedimensionable anchoInicial={220}>Título</ColumnaRedimensionable>
+              <ColumnaRedimensionable anchoInicial={120}>Estado</ColumnaRedimensionable>
+              <ColumnaRedimensionable anchoInicial={130}>Plataforma</ColumnaRedimensionable>
+              <ColumnaRedimensionable anchoInicial={130}>Formato</ColumnaRedimensionable>
+              <ColumnaRedimensionable anchoInicial={150}>Fecha programada</ColumnaRedimensionable>
+              <ColumnaRedimensionable anchoInicial={140}>Fecha publicada</ColumnaRedimensionable>
+              <ColumnaRedimensionable anchoInicial={160}>URL publicado</ColumnaRedimensionable>
+              <ColumnaRedimensionable anchoInicial={150}>Contacto</ColumnaRedimensionable>
+              <ColumnaRedimensionable anchoInicial={220}>Notas / borrador</ColumnaRedimensionable>
+              <ColumnaRedimensionable anchoInicial={110}>Actualizado</ColumnaRedimensionable>
+              <ColumnaRedimensionable anchoInicial={80}>Detalle</ColumnaRedimensionable>
             </tr>
           </thead>
           <tbody>
@@ -113,6 +137,14 @@ export default function TablaContenido({ items, contactos }: { items: ItemConten
                 </td>
               </tr>
             ))}
+            <tr className="border-b border-dashed border-contenido-tint bg-contenido-tint/30">
+              <td className="px-1 py-1">
+                <CeldaTexto valor="" placeholder="+ Título / tema" claseHover={CLASE_HOVER} claseTexto="font-medium text-ink" onGuardar={crearDesdeFilaVacia} />
+              </td>
+              <td colSpan={10} className="px-3 py-1 text-xs text-slate-soft">
+                {creando ? "Creando…" : "Completá el título para agregar contenido nuevo."}
+              </td>
+            </tr>
             {filas.length === 0 && (
               <tr>
                 <td colSpan={11} className="px-3 py-6 text-center text-slate-soft">

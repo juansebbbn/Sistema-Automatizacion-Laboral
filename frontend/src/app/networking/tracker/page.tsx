@@ -3,13 +3,16 @@ import BarraLateralSeccion from "@/components/BarraLateralSeccion";
 import ToggleVista from "@/components/trackers/ToggleVista";
 import TableroContactos from "@/components/trackers/contactos/TableroContactos";
 import TablaContactos from "@/components/trackers/contactos/TablaContactos";
+import FormularioNuevoContacto from "@/components/trackers/contactos/FormularioNuevoContacto";
 import { llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
 import { ENLACES_NETWORKING } from "@/lib/navegacion-secciones";
 import type { Contacto } from "@/lib/tipos";
 
-// Tracker de contactos (CAMBIOS.md, 21/08/2026) — separado de la carga (/networking): acá solo
-// se hace seguimiento de los contactos ya cargados, tablero o tabla.
+// Tracker de contactos (CAMBIOS.md, 21/08/2026) — separado de la carga (/networking): acá se hace
+// seguimiento de los contactos ya cargados (tablero o tabla) y también el alta manual (pedido
+// puntual del usuario: el botón de "+ Nuevo contacto" se mudó acá — /networking quedó dedicada
+// solo a la importación masiva del CSV de LinkedIn).
 export default async function PaginaTrackerContactos({
   searchParams,
 }: {
@@ -25,7 +28,7 @@ export default async function PaginaTrackerContactos({
     redirigirSiSesionInvalida(error);
   }
 
-  const vistaActual = vista === "tabla" ? "tabla" : "tablero";
+  const vistaActual = vista === "tablero" ? "tablero" : "tabla";
 
   return (
     <>
@@ -45,11 +48,13 @@ export default async function PaginaTrackerContactos({
                 base="/networking/tracker"
                 vistaActual={vistaActual}
                 opciones={[
-                  { valor: "", etiqueta: "Tablero" },
-                  { valor: "tabla", etiqueta: "Tabla" },
+                  { valor: "", etiqueta: "Tabla" },
+                  { valor: "tablero", etiqueta: "Tablero" },
                 ]}
               />
             </div>
+
+            <FormularioNuevoContacto />
 
             {/* CAMBIOS.md (22/08/2026): la tabla se muestra siempre, con todas sus columnas, aunque
                 todavía no haya contactos cargados. */}
@@ -57,7 +62,8 @@ export default async function PaginaTrackerContactos({
               <TablaContactos contactos={contactos} />
             ) : contactos.length === 0 ? (
               <p className="rounded-lg border border-dashed border-border bg-white p-8 text-center text-sm text-slate-soft">
-                Todavía no cargaste contactos — hacelo desde &quot;Carga de contactos&quot;.
+                Todavía no cargaste contactos — agregá uno arriba, o importá tu CSV de LinkedIn
+                desde &quot;Carga de contactos&quot;.
               </p>
             ) : (
               <TableroContactos contactos={contactos} />

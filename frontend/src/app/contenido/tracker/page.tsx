@@ -31,7 +31,7 @@ export default async function PaginaTrackerContenido({
     redirigirSiSesionInvalida(error);
   }
 
-  const vistaActual = vista === "tablero" ? "tablero" : vista === "tabla" ? "tabla" : "agenda";
+  const vistaActual = vista === "tablero" ? "tablero" : vista === "agenda" ? "agenda" : "tabla";
 
   return (
     <>
@@ -46,9 +46,9 @@ export default async function PaginaTrackerContenido({
                 base="/contenido/tracker"
                 vistaActual={vistaActual}
                 opciones={[
-                  { valor: "", etiqueta: "Agenda" },
+                  { valor: "", etiqueta: "Tabla" },
+                  { valor: "agenda", etiqueta: "Agenda" },
                   { valor: "tablero", etiqueta: "Tablero" },
-                  { valor: "tabla", etiqueta: "Tabla" },
                 ]}
               />
             </div>
