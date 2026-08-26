@@ -2477,3 +2477,320 @@ rompían el módulo):**
 **Bloqueos o dudas (si aplica):**
 - Ninguno nuevo. Sigue pendiente la confirmación del usuario sobre el borrado de `CAMBIOS.md`/
   `SPEC.md`/`RESEARCH.md`/`DISENO.md`/`DEPLOY.md` (entradas anteriores).
+
+---
+
+## [26/08/2026] — La UI logueada pasa a compartir el azul del landing ("Azul Trayectoria" en toda la app)
+
+**Hecho:**
+Pedido del usuario: que el fondo de la app ya logueada sea azul, como los fondos del landing
+("/", `/login`, `/registro`) — antes la app logueada era un fondo gris claro (`--color-canvas`) y
+solo esas tres pantallas previas al login usaban el degradé oscuro.
+
+- Patrón elegido: "shell azul + contenido blanco flotando arriba" (como la mayoría de los
+  dashboards modernos) en vez de reescribir el color de texto de toda la app — casi todo el
+  contenido real ya vive dentro de cards `bg-white`, así que alcanza con cambiar el fondo del
+  `body` y el texto que queda directo sobre él (títulos de página, nav, sidebar).
+- `globals.css`: el `body` pasa a tener el mismo degradé que `.landing-hero` (mismos 4 stops:
+  `#0b1f3a → --color-primary-dark → --color-primary → #3e72ae`), con
+  `background-attachment: fixed`. Dos tokens nuevos, `--color-shell-ink`/`--color-shell-muted`,
+  para el texto claro que va directo sobre el degradé (nunca para texto dentro de una card blanca,
+  que sigue usando `--color-ink`/`--color-slate` de siempre).
+- `layout.tsx`: se sacó `bg-canvas` del `className` del `<body>` — estaba pisando por
+  especificidad de clase la regla nueva de `body { background }` en `globals.css` (un `.bg-canvas`
+  vs. un selector de elemento `body` gana el de clase, sin importar el orden), así que sin sacarlo
+  el cambio no se hubiese visto.
+- `BarraNavegacion.tsx`/`BarraLateralSeccion.tsx`: fondo transparente, texto claro, y el estado
+  activo se invirtió a "pill" blanca con texto azul oscuro (un acento del mismo azul del fondo no
+  se notaba — mismo criterio que usa el propio landing para sus botones sobre el degradé).
+- Se recorrieron los ~21 títulos de página (`<h1>` + bajada) y varios spots sueltos que quedaban
+  con texto oscuro ilegible sobre el azul, encontrados con una verificación visual real en
+  navegador (no alcanzaba con mirar el código): la bibliografía completa de Teoría, los
+  encabezados de columna del tablero Kanban (`TableroKanban.tsx`, compartido por los 3 trackers),
+  la paginación y el buscador de Empresas (versión anterior del módulo, con research), mensajes de
+  "vacío"/"sin resultados" sueltos en Ofertas y Contenido, y el botón de cerrar sesión de "Mi
+  cuenta".
+
+**Dos artefactos de las capturas de pantalla que llevaron tiempo diagnosticar (no eran bugs reales
+de la app, quedan anotados para no repetir la confusión):**
+1. Sin `background-attachment: fixed`, el degradé se repite cada altura de viewport en una página
+   más alta que la pantalla (el navegador propaga el fondo del `body` al canvas del documento pero
+   lo sigue sizeando contra el viewport, no contra la altura real de la página) — se veía como una
+   costura horizontal fea cada ~900px de scroll. Con scroll real (no capturas *fullPage*) esto no
+   se nota — es la única razón por la que `fixed` es necesario acá.
+2. Las capturas *fullPage* de Playwright combinadas con `background-attachment: fixed` tienen un
+   límite conocido: el navegador redimensiona el viewport para capturar la altura completa, pero
+   el fondo "fixed" no se repinta correctamente para ese redimensionado — las cards blancas
+   aparecían "lavadas"/azuladas en las capturas aunque el color real (confirmado con
+   `getComputedStyle`) fuera blanco puro. Con scroll real se ve perfecto. No afecta al usuario
+   real, solo a este método de verificación automatizada.
+
+**Verificado:** `tsc --noEmit`, `eslint` y `npm run build` (producción) limpios. Recorrido visual
+en navegador real (Playwright) de ~16 pantallas — onboarding, Empresas, Ofertas, Contenido,
+Contactos (tabla/tablero/agenda), Auditor, Teoría (con scroll real), Mi cuenta, menú mobile — para
+encontrar y corregir los puntos de texto oscuro sobre fondo oscuro que el grep no hubiese
+encontrado solo.
+
+**Pendiente / próximos pasos:**
+- Ninguno nuevo de esta sesión. Ver la entrada siguiente (26/08/2026, simplificación del tracker de
+  Empresas) para el estado actual de ese módulo — varios de los archivos tocados acá (buscador y
+  paginación de Empresas) ya no existen tras esa simplificación.
+
+---
+
+## [26/08/2026] — Simplificar el tracker de Empresas: sin research por IA, sin campos legales, estilo tabla
+
+**Hecho:**
+Pedido explícito del usuario: sacar `razonSocial`, `cuit` y `facturaciónEstimada`, sacar el
+research automático con Claude entero, y que el módulo quede "simplemente un tracker al estilo
+tabla" — igual a los otros tres trackers (contactos, candidaturas, contenido). Se replanteó el
+módulo completo (era el trabajo grande de la sesión del 25/08) para que coincida con ese patrón
+en vez de intentar adaptar lo que ya existía.
+
+- **Backend**: migración `V15__simplificar_tracker_empresas.sql` — `razon_social` se renombra a
+  `nombre` (mismo criterio que el campo `empresa` de `tracker_contactos`/`candidaturas`: texto
+  libre, sin pretensión de dato legal), se dropean `cuit`/`facturacion_estimada`/
+  `fecha_ultimo_research`, y se borra la tabla `empresas_research_snapshots` entera.
+  - Se borraron todas las clases de research: `ResearchSnapshot` (+ repo), `EmpresaResearchService`/
+    `Ejecutor`, `ResearchJobRegistro`/`Estado`, `ResearchJobNoEncontradoExcepcion`, los 9 DTO de
+    research, y `AsyncConfig` (`@Async` no lo usa nada más en el backend).
+  - `AnthropicCliente`/`RespuestaAnthropicApi` vuelven al estado previo a la tool de búsqueda web
+    (se sacaron `generarJsonConBusquedaWeb`, `FuenteWeb`, `ResultadoBusquedaWeb`) — se conservó el
+    extractor de JSON con bloque balanceado (`extraerJson`/`extraerBloqueBalanceado`), es una
+    mejora de robustez genérica que beneficia a todos los llamadores, no solo al research.
+  - `EmpresaServicio`: `listar()` vuelve a ser un `List` simple ordenado por nombre (sin
+    `Pageable`/`PaginaRespuesta`, que también se borró — no la usaba nadie más).
+  - `EmpresaControlador`: `PUT /{id}` pasa a `PATCH /{id}` (mismo verbo que
+    `ContactoControlador`/`CandidaturaControlador` para edición parcial — antes era `PUT` porque el
+    research necesitaba reemplazar el objeto entero al confirmar).
+- **Frontend**: se reescribió `TablaEmpresas.tsx` para que sea una tabla estilo Excel real —
+  celdas editables inline (`CeldaTexto`, compartido con `TablaContactos.tsx`, PATCH por campo al
+  perder el foco), columnas redimensionables (`ColumnaRedimensionable`), expandir a pantalla
+  completa, y una fila en blanco al final para alta rápida (un solo campo obligatorio: nombre) —
+  mismo patrón exacto que `TablaContactos.tsx`, sin inventar nada nuevo.
+  - Se borraron `FormularioNuevaEmpresa.tsx`, `BadgeConfianza.tsx`, `SeccionNoticias.tsx`,
+    `CampoEditableEmpresa.tsx`, `camposEmpresa.ts`, `PaginacionEmpresas.tsx`, `BuscadorEmpresas.tsx`
+    y la página entera `/empresas/nueva` — ningún otro tracker tiene una página de alta separada
+    (el alta vive en la fila en blanco de la tabla), así que tampoco Empresas.
+  - `SeccionDatosGenerales.tsx` se reescribió como un form simple no controlado (mismo patrón que
+    `FichaContacto.tsx`: inputs con `defaultValue`, `FormData` al submit, PATCH completo) en vez
+    del form controlado con badges de confianza que tenía antes.
+  - `/empresas` y `/empresas/[id]` perdieron el `BarraLateralSeccion` — el módulo quedó con una
+    sola página real, un sidebar con un único ítem siempre activo no aportaba nada.
+- **Bug real encontrado y corregido durante la verificación**: al borrar `/empresas/nueva`, Next.js
+  hace fallback al segmento dinámico `/empresas/[id]` con `id="nueva"` en vez de dar 404 — el
+  backend devuelve 500 (falla el parseo de UUID en el path variable, un patrón preexistente en
+  toda la app, no algo nuevo de esta sesión) y la página explotaba con un error sin manejar.
+  Se agregó el mismo manejo que ya usan `FichaContacto`/`FichaCandidatura`/`FichaItemContenido`
+  (`try/catch` + `notFound()` de Next.js si no es un problema de sesión) — no se había copiado ese
+  patrón al armar el módulo originalmente.
+
+**Verificado:**
+- Backend: `mvn clean compile` y `mvn clean test` limpios (94/95, el único que falla sigue siendo
+  el de `BuscadorOfertasServicioTest` ya documentado, sin relación). Migración V15 aplicada contra
+  Postgres real sin error, arranque limpio con el perfil `local` (key real de Anthropic, aunque ya
+  no se usa para Empresas).
+- `curl` directo: crear con un solo campo, listar sin paginación, `PATCH` de un campo puntual,
+  detalle, y confirmación de que los endpoints de research ya no existen.
+- Frontend: `tsc --noEmit`, `eslint` y `npm run build` limpios.
+- **Navegador real** (Playwright): `/empresas/nueva` da 404 correctamente, alta desde la fila en
+  blanco, edición inline de una celda (blur guarda y persiste), ficha de detalle sin botón de
+  research ni sección de noticias, guardar el form de datos generales, agregar contacto, agregar
+  interacción — flujo completo sin errores de consola. La primera corrida de este mismo script
+  falló en el paso de "agregar contacto" por un selector ambiguo del propio script (dos
+  `input[name="nombre"]` en la página, uno del form de datos generales y otro del form de
+  contacto) — confirmado con una corrida aislada que la app funcionaba bien antes de arreglar el
+  script.
+
+**Pendiente / próximos pasos:**
+- Sigue sin haber `DELETE` para empresa/contacto/interacción (mismo pendiente que la sesión
+  anterior) — ningún otro tracker lo tenía tampoco al momento de esta simplificación, así que no
+  se agregó ahora tampoco.
+- Backend y frontend quedaron corriendo al cierre de la sesión, backend con el perfil `local`
+  activo (`export SPRING_PROFILES_ACTIVE=local` además del `JAVA_HOME` de siempre).
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno nuevo. Sigue pendiente la confirmación del usuario sobre el borrado de `CAMBIOS.md`/
+  `SPEC.md`/`RESEARCH.md`/`DISENO.md`/`DEPLOY.md` (entradas anteriores).
+
+---
+
+## [26/08/2026] — Login/registro: renglones desparejos del subtítulo
+
+**Hecho:**
+Pedido puntual del usuario: el subtítulo blanco debajo de "marca·personal" (en `/login` y
+`/registro`) no quedaba centrado — un renglón se veía más largo que otro. Diagnosticado con
+capturas de Playwright a 375/430/500px: el `max-w-[26ch]` (login) / `max-w-[30ch]` (registro)
+forzaba más cortes de línea de los que el propio `text-balance` podía repartir parejo en 3+
+renglones. Se sacó el `max-w-[Nch]` de ambos `<p>` — el subtítulo pasa a usar todo el ancho
+disponible del contenedor `max-w-sm`, y `text-balance` reparte bien con menos restricciones.
+
+**Verificado:** capturas en 375/430/500px tras el cambio — una sola línea o un corte de 2 líneas
+parejo, en ambas páginas.
+
+---
+
+## [26/08/2026] — Refactor de 5 módulos: Primeros pasos, Ofertas, Contenido, Empresas, Mi cuenta
+
+**Hecho:**
+Pedido explícito del usuario, con dos wireframes de referencia (A1: resultados de Ofertas
+agrupados por jobboard; A2: grid de cards de formato en el historial de Contenido).
+
+- **Primeros pasos**: `AsistenteOnboarding.tsx` — mientras el perfil no está completo, debajo del
+  box de importancia hay un link "Qué hacer vs qué no hacer →" a la página nueva
+  `app/onboarding/que-hacer-vs-que-no-hacer/page.tsx` (grid de 2 columnas, ✓/✗). Las dos imágenes
+  reales con los ejemplos (bien completo / mal completo) todavía no llegaron — la página usa boxes
+  con borde punteado y el texto "Imagen pendiente..." en su lugar. **Pendiente**: el usuario tiene
+  que guardar esas dos imágenes en algún path accesible (ej. `frontend/public/onboarding/`) para
+  reemplazar los placeholders.
+- **Ofertas** (`PanelBusquedaOfertas.tsx`): el cartel "Elegí tus filtros..." bajó a vivir debajo del
+  box de filtros/botón "Buscar" (antes competía por espacio a la derecha); la box de explicación de
+  keywords a la derecha se estira con `h-full` (CSS grid `align-items: stretch`, sin pixel
+  hardcodeado) para igualar la altura de filtros+cartel apilados. Los resultados (Recomendados +
+  agrupados por plataforma) bajan a una sección aparte a todo el ancho, separada por una línea
+  horizontal — coincide con el wireframe A1. Se sacó "Keywords de búsqueda" de
+  `ENLACES_OFERTAS` en `navegacion-secciones.ts` (la página `/ofertas/keywords` sigue existiendo,
+  solo dejó de estar linkeada desde el sidebar).
+- **Contenido** (`FormularioGeneracion.tsx`): la columna de formatos se estira con `h-full` para
+  igualar la altura de YouTube+prompt apilados a la izquierda. Debajo del generador, línea
+  divisoria + sección permanente "Contenido generado" (texto a la izquierda / imagen a la derecha,
+  con nota de que la generación de imágenes todavía no está implementada).
+  - `app/contenido/historial/page.tsx` pasó de lista plana a un grid de cards por formato (estilo
+    wireframe A2) — cada card muestra la cantidad de posteos y lleva a
+    `app/contenido/historial/[formato]/page.tsx` (página nueva), que agrupa ese formato por fecha.
+    El filtro por formato se resuelve en el propio server component (no se tocó el backend — el
+    volumen de datos de una app de un solo usuario no lo justifica).
+  - **Bug encontrado y corregido en la propia verificación de esta sesión**: la primera versión
+    ocultaba el grid entero de cards cuando el usuario todavía no generó nada (mostraba solo el
+    texto "Todavía no generaste contenido", sin las cards) — no coincidía con el wireframe A2, que
+    muestra siempre el grid completo (cada card en 0 se ve atenuada/deshabilitada). Corregido para
+    que el texto de vacío y el grid convivan.
+- **Empresas**: volvió a tener `BarraLateralSeccion` con dos ítems — "Tracker" (la tabla existente)
+  y "Mapa" (`app/empresas/mapa/page.tsx`, nuevo). El mapa usa Leaflet + OpenStreetMap (sin API key,
+  gratis) centrado en Argentina, sin marcadores todavía — el pedido explícito fue "por ahora que
+  solo muestre el mapa", los datos de empresas por ciudad quedan para una etapa futura. Se agregó
+  `leaflet`/`react-leaflet`/`@types/leaflet` a `package.json`. El componente
+  `components/empresas/MapaEmpresas.tsx` usa `next/dynamic(..., { ssr: false })` para
+  `MapContainer`/`TileLayer` — Leaflet toca `window` al importarse, y un `"use client"` por sí solo
+  no evita que el componente se ejecute igual durante el pase de SSR de Next.js.
+- **Mi cuenta** (`app/cuenta/page.tsx`): arriba del botón "Cerrar sesión" se agregó una card con el
+  resumen del perfil de marca personal (los ~20 campos que tengan valor cargado, en una grilla
+  `dl`), con link a "Completar"/"Editar" según si el perfil existe. Si no hay perfil, muestra un
+  mensaje explicando por qué vale la pena completarlo.
+
+**Verificado:**
+- `npx tsc --noEmit`, `npx eslint` (todos los archivos tocados) y `npm run build` (producción)
+  limpios — sin errores de SSR de Leaflet en la generación estática.
+- Navegador real (Playwright), usuario nuevo sin perfil/sin historial: el link "Qué hacer vs qué no
+  hacer" navega bien; en Ofertas, el cartel/las alturas parejas/el sidebar sin "Keywords de
+  búsqueda" se ven exactamente como el wireframe A1; en Contenido, la altura pareja del generador y
+  la sección "Contenido generado" se ven bien, y tras el fix el grid de historial por formato
+  siempre se muestra (con las 9 cards en "0 posteos", atenuadas); en Empresas, el sidebar
+  Tracker/Mapa funciona y el mapa de Leaflet renderiza tiles reales de OpenStreetMap; en Mi cuenta,
+  la card de perfil aparece arriba de "Cerrar sesión". Sin errores de consola nuevos — el único 404
+  observado (`POST /api/ofertas/keywords/generar`) es un comportamiento preexistente (el backend no
+  puede derivar keywords de un perfil que no existe todavía), no una regresión de esta sesión.
+- No se pudo verificar visualmente el estado "con datos" de Ofertas/Contenido/Mi cuenta (habría
+  requerido completar el onboarding y generar contenido real dentro de la verificación) — la lógica
+  de agrupado/filtrado se revisó por código en cambio.
+
+**Pendiente / próximos pasos:**
+- Conseguir del usuario las dos imágenes reales de "qué hacer vs qué no hacer" (ejemplo de inputs
+  bien completos / mal completos) para reemplazar los placeholders de
+  `app/onboarding/que-hacer-vs-que-no-hacer/page.tsx`.
+- Próxima etapa de Empresas (ya mencionada por el usuario): cargar datos reales de empresas de
+  software por ciudad en el mapa — hoy `MapaEmpresas.tsx` no tiene marcadores.
+- Backend y frontend quedaron corriendo al cierre de la sesión.
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno nuevo.
+
+---
+
+## [26/08/2026] — Correcciones de ajuste fino sobre el refactor de 5 módulos (dos rondas)
+
+**Hecho:**
+El usuario dio feedback visual sobre el refactor anterior en dos rondas sucesivas.
+
+- **Ronda 1** — Primeros pasos: los boxes de "qué hacer/qué no hacer" pasaron de
+  `min-h-[480px]` a `min-h-[70vh]` con el contenedor ensanchado a `max-w-[1400px]`, para que
+  tuvieran más presencia real en la pantalla. Ofertas/Contenido: primer intento de "llenar" la box
+  de keywords y agrandar las cajitas de formato — insuficiente, ver ronda 2.
+- **Ronda 2** — el usuario aclaró que en Ofertas y Contenido las columnas izquierda/derecha tienen
+  que quedar **exactamente** a la misma altura, no solo "parecida". El enfoque anterior (CSS grid
+  `align-items: stretch` + `h-full`) tiene una limitación real: cuando ambas columnas de una fila
+  de grid son de altura automática, el alto de la fila = el máximo de las dos, así que si el
+  contenido de la derecha (30 keywords, o una grilla de 9 formatos) es intrínsecamente más alto que
+  la izquierda, la fila entera crece para acomodarlo — "stretch" solo iguala hacia arriba, nunca
+  achica. Por eso la derecha terminaba imponiendo su altura en vez de igualarse a la izquierda.
+  - **Solución aplicada en ambos módulos** (`PanelBusquedaOfertas.tsx`, `FormularioGeneracion.tsx`):
+    un `ResizeObserver` mide la altura real (en px) de la columna izquierda y la aplica como altura
+    fija (`style={{ height: ... }}`) a la derecha — recién con una altura externa fija tiene sentido
+    "recortar" el contenido que no entra.
+  - **Ofertas**: la box de keywords ahora tiene `overflow-hidden` a esa altura exacta; las pills que
+    no entran quedan recortadas (con un degradé blanco al pie para que el corte no se vea feo), y el
+    link "Ver más y agregar manual →" queda siempre visible al pie de la box (`mt-auto`). Se
+    verificó con un perfil real completado vía API + keywords generadas de verdad por Claude (la key
+    de Anthropic sí está configurada en `application-local.yml`) — las dos columnas midieron
+    **exactamente** los mismos píxeles (confirmado con `getBoundingClientRect()` en Playwright).
+  - **Contenido**: además de la misma técnica de `ResizeObserver`, se achicaron las cajitas de
+    formato (`h-28` → `h-20`, pedido explícito del usuario: "que sean más chicas así la box
+    encuadra") y el grid de checkboxes quedó en un contenedor con `overflow-y-auto` en vez de
+    recortado — a diferencia de las keywords (texto no interactivo), estos son checkboxes reales;
+    recortarlos a la mitad los haría difíciles de clickear, así que ante un desborde se scrollea en
+    vez de cortarse. Verificado igual con `getBoundingClientRect()`: ambas columnas miden los
+    mismos píxeles exactos.
+
+**Verificado:**
+- `npx tsc --noEmit`, `npx eslint` (archivos tocados) y `npm run build` (producción) limpios.
+- Navegador real (Playwright): capturas de pantalla de los 3 módulos corregidos, y medición directa
+  del DOM (`getBoundingClientRect().height` de las columnas izquierda/derecha) confirmando que
+  quedan exactamente iguales en Ofertas y en Contenido — no solo "visualmente parecidas".
+
+**Pendiente / próximos pasos:** los mismos de la entrada anterior (imágenes de onboarding, mapa de
+empresas por ciudad).
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno nuevo.
+
+---
+
+## [26/08/2026] — Bug real en el "igualar alturas" de Ofertas/Contenido: la medición estaba contaminada por el propio grid
+
+**Hecho:**
+El usuario mandó capturas de su navegador real mostrando que, a pesar de la entrada anterior (que
+decía verificado con medición de DOM), las columnas de Ofertas y Contenido seguían sin alinear —
+la derecha claramente más alta que la izquierda en ambos módulos.
+
+- **Causa real**: la columna izquierda (la que se mide con `ResizeObserver` para aplicarle esa
+  altura a la derecha) es un ítem de CSS grid con `align-items: stretch` (default). Eso significa
+  que su propia altura RENDERIZADA ya viene estirada a la altura de la fila — y en el primer
+  render, antes de que el `ResizeObserver` corrija nada, esa altura de fila está inflada por el
+  contenido sin recortar de la derecha (todas las keywords, o la grilla completa de formatos, sin
+  ningún límite todavía). Medir la izquierda en ese momento devuelve la altura de la DERECHA
+  disfrazada de altura de la izquierda — un bucle que nunca converge al valor real. La
+  "verificación" de la entrada anterior medía la altura de la celda de grid (que por definición de
+  `stretch` siempre es igual en las tres columnas), no la altura real del contenido de cada una —
+  por eso parecía "verificado" sin estarlo.
+- **Fix real**: se agregó `self-start` a la columna izquierda en ambos componentes
+  (`PanelBusquedaOfertas.tsx`, `FormularioGeneracion.tsx`) — la saca del `stretch` del grid, así se
+  dimensiona por su propio contenido sin importar cuán alta sea la fila, y el `ResizeObserver` mide
+  su altura real de una vez.
+- **Contenido, pedido adicional del usuario en esta misma ronda**: las cajitas de formato quedaban
+  con scroll interno (`overflow-y-auto`) porque a `h-20` la grilla de 9 seguía siendo más alta que
+  la columna izquierda real (una vez corregida la medición). Se achicaron más (`h-20` → `h-14`,
+  `gap-3` → `gap-2`, texto `text-sm` → `text-xs`) hasta que entran las 9 sin necesitar scroll.
+
+**Verificado:**
+- `npx tsc --noEmit`, `npx eslint` y `npm run build` limpios.
+- Navegador real (Playwright) con un perfil real completado vía API y keywords reales generadas por
+  Claude: se midió el `bottom` de las columnas izquierda y derecha con `getBoundingClientRect()`
+  (no la celda de grid, el elemento real) — diferencia de **0px** en Ofertas y en Contenido. En
+  Contenido también se confirmó que `scrollHeight === clientHeight` en el contenedor de formatos
+  (sin scroll).
+
+**Pendiente / próximos pasos:** los mismos de la entrada anterior (imágenes de onboarding, mapa de
+empresas por ciudad).
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno nuevo.
