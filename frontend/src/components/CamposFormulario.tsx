@@ -112,9 +112,26 @@ interface PropsCampoCheckboxGroup {
   onCambio: (seleccionados: string[]) => void;
   opciones: { valor: string; etiqueta: string }[];
   ayuda?: string;
+  // Permiten a un llamador puntual (ej. el selector de formatos de Contenido, que necesita chips
+  // más grandes en grilla en vez del flex-wrap compacto de siempre) pisar la distribución sin
+  // afectar al resto de los usos de este campo compartido (onboarding, etc.).
+  classNameContenedor?: string;
+  classNameOpcion?: string;
 }
 
-export function CampoCheckboxGroup({ etiqueta, seleccionados, onCambio, opciones, ayuda }: PropsCampoCheckboxGroup) {
+const CLASE_CONTENEDOR_OPCIONES_DEFECTO = "flex flex-wrap gap-3 pt-1";
+const CLASE_OPCION_DEFECTO =
+  "flex items-center gap-2 rounded-md border border-neutral-300 px-3 py-1.5 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/30";
+
+export function CampoCheckboxGroup({
+  etiqueta,
+  seleccionados,
+  onCambio,
+  opciones,
+  ayuda,
+  classNameContenedor = CLASE_CONTENEDOR_OPCIONES_DEFECTO,
+  classNameOpcion = CLASE_OPCION_DEFECTO,
+}: PropsCampoCheckboxGroup) {
   function alternar(valor: string) {
     if (seleccionados.includes(valor)) {
       onCambio(seleccionados.filter((v) => v !== valor));
@@ -127,12 +144,9 @@ export function CampoCheckboxGroup({ etiqueta, seleccionados, onCambio, opciones
     <div className="space-y-1">
       <label className={CLASE_LABEL}>{etiqueta}</label>
       {ayuda && <p className="text-xs text-slate-soft">{ayuda}</p>}
-      <div className="flex flex-wrap gap-3 pt-1">
+      <div className={classNameContenedor}>
         {opciones.map((opcion) => (
-          <label
-            key={opcion.valor}
-            className="flex items-center gap-2 rounded-md border border-neutral-300 px-3 py-1.5 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:text-white has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-primary/30"
-          >
+          <label key={opcion.valor} className={classNameOpcion}>
             <input
               type="checkbox"
               checked={seleccionados.includes(opcion.valor)}

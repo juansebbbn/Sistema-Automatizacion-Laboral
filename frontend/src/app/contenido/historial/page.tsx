@@ -1,21 +1,30 @@
+import Link from "next/link";
 import BarraNavegacion from "@/components/BarraNavegacion";
 import BarraLateralSeccion from "@/components/BarraLateralSeccion";
-import TarjetaPosteo from "@/components/contenido/TarjetaPosteo";
 import { llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
 import { ENLACES_CONTENIDO } from "@/lib/navegacion-secciones";
-import type { PosteoGenerado } from "@/lib/tipos";
+import type { FormatoInfo, PosteoGenerado } from "@/lib/tipos";
 
-// Historial completo del generador de contenido, movido a su propia ruta (CAMBIOS.md, 21/08/2026)
-// — antes vivía inline debajo del formulario en /contenido. Se navega con la barra lateral, sin
-// un link de "volver" (CAMBIOS.md, 21/08/2026).
+// Pedido del usuario, 26/08/2026: el historial pasa de ser una lista plana a un grid de cards por
+// formato — cada card lleva a /contenido/historial/{formato}, que agrupa ese formato puntual por
+// fecha (ver esa página). Antes era una sola lista de TarjetaPosteo sin agrupar.
 export default async function PaginaHistorialContenido() {
   const token = await obtenerTokenSesion();
+  let formatos: FormatoInfo[];
   let historial: PosteoGenerado[];
   try {
-    historial = await llamarApi<PosteoGenerado[]>("/api/contenido/historial", { token });
+    [formatos, historial] = await Promise.all([
+      llamarApi<FormatoInfo[]>("/api/contenido/formatos", { token }),
+      llamarApi<PosteoGenerado[]>("/api/contenido/historial", { token }),
+    ]);
   } catch (error) {
     redirigirSiSesionInvalida(error);
+  }
+
+  const cantidadPorFormato = new Map<string, number>();
+  for (const posteo of historial) {
+    cantidadPorFormato.set(posteo.formato, (cantidadPorFormato.get(posteo.formato) ?? 0) + 1);
   }
 
   return (
@@ -25,17 +34,35 @@ export default async function PaginaHistorialContenido() {
         <BarraLateralSeccion enlaces={ENLACES_CONTENIDO} />
         <main className="min-w-0 flex-1">
           <div className="max-w-6xl space-y-6">
-            <h1 className="text-2xl font-semibold text-ink">Historial de contenido</h1>
+            <div>
+              <h1 className="text-2xl font-semibold text-shell-ink">Historial de contenido</h1>
+              <p className="mt-1 text-shell-muted">Elegí un formato para ver lo generado en ese formato, ordenado por fecha.</p>
+            </div>
 
-            {historial.length === 0 ? (
-              <p className="text-sm text-slate-soft">Todavía no generaste contenido.</p>
-            ) : (
-              <div className="space-y-3">
-                {historial.map((posteo) => (
-                  <TarjetaPosteo key={posteo.id} posteo={posteo} />
-                ))}
-              </div>
+            {historial.length === 0 && (
+              <p className="text-sm text-shell-muted">Todavía no generaste contenido.</p>
             )}
+
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              {formatos.map((formato) => {
+                const cantidad = cantidadPorFormato.get(formato.valor) ?? 0;
+                return (
+                  <Link
+                    key={formato.valor}
+                    href={`/contenido/historial/${formato.valor}`}
+                    aria-disabled={cantidad === 0}
+                    className={`flex flex-col items-center justify-center gap-1 rounded-lg border border-border bg-white p-6 text-center shadow-sm transition-colors ${
+                      cantidad === 0 ? "pointer-events-none opacity-50" : "hover:border-contenido"
+                    }`}
+                  >
+                    <span className="text-sm font-semibold text-ink">{formato.etiqueta}</span>
+                    <span className="rounded-full bg-contenido-tint px-2 py-0.5 text-xs font-medium text-contenido">
+                      {cantidad} {cantidad === 1 ? "posteo" : "posteos"}
+                    </span>
+                  </Link>
+                );
+              })}
+            </div>
           </div>
         </main>
       </div>

@@ -21,7 +21,6 @@ export const ENLACES_PERFIL = [
 // ser el módulo Networking).
 export const ENLACES_OFERTAS = [
   { href: "/ofertas", etiqueta: "Buscar ofertas" },
-  { href: "/ofertas/keywords", etiqueta: "Keywords de búsqueda" },
   { href: "/ofertas/analizar", etiqueta: "Analizar oferta puntual" },
   { href: "/ofertas/candidaturas", etiqueta: "Ver candidaturas" },
 ];
@@ -34,10 +33,11 @@ export const ENLACES_NETWORKING = [
   { href: "/networking", etiqueta: "Carga de contactos" },
 ];
 
-// Módulo "Empresas" — research automático con Claude + CRM básico de contactos/interacciones.
+// Módulo "Empresas" — tracker de empresas + mapa (CAMBIOS.md, 26/08/2026: el mapa por ahora solo
+// muestra el mapa en sí, sin datos cargados — próxima etapa suma empresas de software por ciudad).
 export const ENLACES_EMPRESAS = [
-  { href: "/empresas", etiqueta: "Empresas" },
-  { href: "/empresas/nueva", etiqueta: "Nueva empresa" },
+  { href: "/empresas", etiqueta: "Tracker" },
+  { href: "/empresas/mapa", etiqueta: "Mapa" },
 ];
 
 // Categorías de teoría (documentacion/SPEC.md sección 11.3) — única fuente de verdad, usada tanto

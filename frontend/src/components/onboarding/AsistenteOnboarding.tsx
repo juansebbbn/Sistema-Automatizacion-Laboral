@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import IndicadorProgreso from "@/components/IndicadorProgreso";
 import {
@@ -245,6 +246,12 @@ export default function AsistenteOnboarding({ perfilInicial }: { perfilInicial: 
             más genéricas sean las respuestas, más genérico (y menos útil) va a ser todo lo que
             el sistema te ofrezca después. Tomate el tiempo que necesites.
           </p>
+          <Link
+            href="/onboarding/que-hacer-vs-que-no-hacer"
+            className="mt-3 inline-block text-sm font-medium text-primary hover:underline"
+          >
+            Qué hacer vs qué no hacer →
+          </Link>
         </div>
       )}
 
