@@ -14,17 +14,16 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 /**
- * Empresa del CRM básico — creada a mano o a partir de un {@link ResearchSnapshot} confirmado por
- * el usuario (el research nunca escribe acá directamente, ver módulo "Empresas" del prompt de
- * research). Todos los campos de research quedan sueltos (no embebidos en un value object) porque
- * también se editan a mano en cualquier momento, con o sin research de por medio.
+ * Empresa del tracker — CRM liviano estilo Excel (CAMBIOS.md, 26/08/2026: simplificado, sin
+ * research automático ni campos de identidad legal/financiera; mismo espíritu que
+ * trackers.contactos.modelo.Contacto).
  *
- * Sin colecciones @OneToMany hacia ContactoEmpresa/InteraccionEmpresa/ResearchSnapshot a
- * propósito: con "open-in-view: false" (application.yml) esas colecciones lazy no se pueden leer
- * fuera de la transacción de guardado, y ningún servicio de este módulo usa @Transactional (mismo
- * criterio que el resto de la app — ver ContactoServicio). EmpresaServicio arma el detalle
- * consultando ContactoEmpresaRepository/InteraccionEmpresaRepository directo, y el borrado en
- * cascada ya lo resuelve la FK "on delete cascade" de la migración, sin necesitar el mapeo JPA.
+ * Sin colecciones @OneToMany hacia ContactoEmpresa/InteraccionEmpresa a propósito: con
+ * "open-in-view: false" (application.yml) esas colecciones lazy no se pueden leer fuera de la
+ * transacción de guardado, y ningún servicio de este módulo usa @Transactional (mismo criterio
+ * que el resto de la app — ver ContactoServicio). EmpresaServicio arma el detalle consultando
+ * ContactoEmpresaRepository/InteraccionEmpresaRepository directo, y el borrado en cascada ya lo
+ * resuelve la FK "on delete cascade" de la migración, sin necesitar el mapeo JPA.
  */
 @Entity
 @Table(name = "empresas")
@@ -40,10 +39,8 @@ public class Empresa {
     @Column(name = "usuario_id", nullable = false)
     private UUID usuarioId;
 
-    @Column(name = "razon_social", nullable = false)
-    private String razonSocial;
-
-    private String cuit;
+    @Column(nullable = false)
+    private String nombre;
 
     @Column(name = "sitio_web")
     private String sitioWeb;
@@ -55,17 +52,11 @@ public class Empresa {
 
     private String ubicacion;
 
-    @Column(name = "facturacion_estimada")
-    private String facturacionEstimada;
-
     @Column(name = "empleados_estimado")
     private String empleadosEstimado;
 
     @Column(name = "linkedin_url")
     private String linkedinUrl;
-
-    @Column(name = "fecha_ultimo_research")
-    private OffsetDateTime fechaUltimoResearch;
 
     @CreationTimestamp
     @Column(name = "creado_en", nullable = false, updatable = false)

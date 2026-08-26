@@ -357,25 +357,15 @@ export interface UsuarioActual {
 // com.proyecto.empresas.
 export interface Empresa {
   id: string;
-  razonSocial: string;
-  cuit: string | null;
+  nombre: string;
   sitioWeb: string | null;
   rubro: string | null;
   tamanioEstimado: string | null;
   ubicacion: string | null;
-  facturacionEstimada: string | null;
   empleadosEstimado: string | null;
   linkedinUrl: string | null;
-  fechaUltimoResearch: string | null;
   creadoEn: string;
   actualizadoEn: string;
-}
-
-export interface NoticiaEmpresa {
-  titulo: string;
-  fecha: string | null;
-  url: string | null;
-  resumen: string | null;
 }
 
 export interface ContactoEmpresa {
@@ -406,31 +396,19 @@ export interface InteraccionEmpresa {
 export interface EmpresaDetalle extends Empresa {
   contactos: ContactoEmpresa[];
   interacciones: InteraccionEmpresa[];
-  noticiasRecientes: NoticiaEmpresa[];
-}
-
-export interface PaginaEmpresas {
-  contenido: Empresa[];
-  pagina: number;
-  tamanioPagina: number;
-  totalElementos: number;
-  totalPaginas: number;
 }
 
 export interface CrearEmpresaDatos {
-  razonSocial: string;
-  cuit?: string | null;
+  nombre: string;
   sitioWeb?: string | null;
   rubro?: string | null;
   tamanioEstimado?: string | null;
   ubicacion?: string | null;
-  facturacionEstimada?: string | null;
   empleadosEstimado?: string | null;
   linkedinUrl?: string | null;
-  researchSnapshotId?: string | null;
 }
 
-export type ActualizarEmpresaDatos = Partial<Omit<CrearEmpresaDatos, "researchSnapshotId">>;
+export type ActualizarEmpresaDatos = Partial<CrearEmpresaDatos>;
 
 export interface CrearContactoEmpresaDatos {
   nombre: string;
@@ -448,56 +426,4 @@ export interface CrearInteraccionEmpresaDatos {
   resumen: string;
   proximoPaso?: string | null;
   fechaProximoPaso?: string | null;
-}
-
-// Research: cada campo investigado trae su procedencia — "confianza" es null si "valor" es null
-// (regla anti-alucinación, ver EmpresaResearchEjecutor en el backend).
-export interface CampoResearch {
-  valor: string | null;
-  fuente: string | null;
-  confianza: "alta" | "media" | null;
-}
-
-export interface ContactoSugeridoResearch {
-  nombre: string;
-  cargo: string | null;
-  fuenteUrl: string | null;
-}
-
-export interface DatosResearchEmpresa {
-  razonSocial: CampoResearch;
-  rubro: CampoResearch;
-  tamanioEstimado: CampoResearch;
-  ubicacion: CampoResearch;
-  facturacionEstimada: CampoResearch;
-  empleadosEstimado: CampoResearch;
-  sitioWeb: CampoResearch;
-  linkedinUrl: CampoResearch;
-  noticiasRecientes: NoticiaEmpresa[];
-  contactosSugeridos: ContactoSugeridoResearch[];
-}
-
-export interface FuenteConsultada {
-  url: string;
-  titulo: string | null;
-}
-
-export interface ResultadoResearch {
-  researchSnapshotId: string;
-  datos: DatosResearchEmpresa;
-  fuentesConsultadas: FuenteConsultada[];
-}
-
-export type EstadoResearchJob = "PENDING" | "COMPLETADO" | "ERROR";
-
-export interface ResearchJobRespuesta {
-  jobId: string;
-  estado: EstadoResearchJob;
-  resultado: ResultadoResearch | null;
-  error: string | null;
-}
-
-export interface ResearchSolicitud {
-  nombreEmpresa: string;
-  urlOpcional?: string | null;
 }

@@ -3,8 +3,8 @@ import { obtenerTokenSesion } from "@/lib/auth";
 
 const URL_BASE_BACKEND = process.env.BACKEND_API_URL ?? "http://localhost:8080";
 
-// Proxy hacia PUT /api/empresas/{id} — edición manual de los datos generales.
-export async function PUT(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+// Proxy hacia PATCH /api/empresas/{id} — edición parcial (celda editable de la tabla o el form de la ficha).
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const token = await obtenerTokenSesion();
   if (!token) {
@@ -14,7 +14,7 @@ export async function PUT(request: NextRequest, { params }: { params: Promise<{ 
   const datos = await request.json();
 
   const respuesta = await fetch(`${URL_BASE_BACKEND}/api/empresas/${id}`, {
-    method: "PUT",
+    method: "PATCH",
     headers: {
       "Content-Type": "application/json",
       Authorization: `Bearer ${token}`,

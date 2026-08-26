@@ -5,7 +5,6 @@ import com.proyecto.claude.excepcion.ClaudeNoConfiguradoExcepcion;
 import com.proyecto.claude.excepcion.RespuestaClaudeInvalidaExcepcion;
 import com.proyecto.contenido.excepcion.ImagenEjemploNoEncontradaExcepcion;
 import com.proyecto.empresas.excepcion.EmpresaNoEncontradaExcepcion;
-import com.proyecto.empresas.excepcion.ResearchJobNoEncontradoExcepcion;
 import com.proyecto.contenido.excepcion.PosteoNoEncontradoExcepcion;
 import com.proyecto.contenido.youtube.ExtraccionYoutubeFallidaExcepcion;
 import com.proyecto.ofertas.excepcion.KeywordNoEncontradaExcepcion;
@@ -92,11 +91,6 @@ public class ManejadorExcepciones {
 
     @ExceptionHandler(EmpresaNoEncontradaExcepcion.class)
     public ResponseEntity<Map<String, String>> manejarEmpresaNoEncontrada(EmpresaNoEncontradaExcepcion excepcion) {
-        return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", excepcion.getMessage()));
-    }
-
-    @ExceptionHandler(ResearchJobNoEncontradoExcepcion.class)
-    public ResponseEntity<Map<String, String>> manejarResearchJobNoEncontrado(ResearchJobNoEncontradoExcepcion excepcion) {
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", excepcion.getMessage()));
     }
 

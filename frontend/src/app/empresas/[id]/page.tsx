@@ -1,16 +1,16 @@
+import { notFound } from "next/navigation";
 import BarraNavegacion from "@/components/BarraNavegacion";
 import BarraLateralSeccion from "@/components/BarraLateralSeccion";
 import SeccionDatosGenerales from "@/components/empresas/SeccionDatosGenerales";
 import SeccionContactos from "@/components/empresas/SeccionContactos";
 import SeccionInteracciones from "@/components/empresas/SeccionInteracciones";
-import SeccionNoticias from "@/components/empresas/SeccionNoticias";
-import { llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
+import { ErrorSesionInvalida, llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
 import { ENLACES_EMPRESAS } from "@/lib/navegacion-secciones";
 import type { EmpresaDetalle } from "@/lib/tipos";
 
-// Pantalla 3 del módulo "Empresas": detalle — datos generales editables, contactos, timeline de
-// interacciones y noticias del último research.
+// Ficha de la empresa — datos generales editables, contactos y timeline de interacciones (mismo
+// patrón que FichaContacto/FichaCandidatura).
 export default async function PaginaDetalleEmpresa({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const token = await obtenerTokenSesion();
@@ -19,7 +19,8 @@ export default async function PaginaDetalleEmpresa({ params }: { params: Promise
   try {
     empresa = await llamarApi<EmpresaDetalle>(`/api/empresas/${id}`, { token });
   } catch (error) {
-    redirigirSiSesionInvalida(error);
+    if (error instanceof ErrorSesionInvalida) redirigirSiSesionInvalida(error);
+    notFound();
   }
 
   return (
@@ -30,12 +31,11 @@ export default async function PaginaDetalleEmpresa({ params }: { params: Promise
         <main className="min-w-0 flex-1">
           <div className="max-w-3xl space-y-6">
             <div>
-              <h1 className="text-2xl font-semibold text-ink">{empresa.razonSocial}</h1>
-              {empresa.rubro && <p className="mt-1 text-slate">{empresa.rubro}</p>}
+              <h1 className="text-2xl font-semibold text-shell-ink">{empresa.nombre}</h1>
+              {empresa.rubro && <p className="mt-1 text-shell-muted">{empresa.rubro}</p>}
             </div>
 
             <SeccionDatosGenerales empresa={empresa} />
-            <SeccionNoticias noticias={empresa.noticiasRecientes} />
             <SeccionContactos empresaId={empresa.id} contactos={empresa.contactos} />
             <SeccionInteracciones empresaId={empresa.id} interacciones={empresa.interacciones} contactos={empresa.contactos} />
           </div>
