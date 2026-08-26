@@ -26,8 +26,8 @@ export default async function PaginaCargaContactos() {
         <main className="min-w-0 flex-1">
           <div className="max-w-2xl space-y-6">
             <div>
-              <h1 className="text-2xl font-semibold text-ink">Carga de contactos</h1>
-              <p className="mt-2 text-slate">
+              <h1 className="text-2xl font-semibold text-shell-ink">Carga de contactos</h1>
+              <p className="mt-2 text-shell-muted">
                 Importá tus conexiones de LinkedIn — ya tenés{" "}
                 {contactos.length} contacto{contactos.length === 1 ? "" : "s"} cargado
                 {contactos.length === 1 ? "" : "s"}. Para agregar uno a mano, andá a{" "}

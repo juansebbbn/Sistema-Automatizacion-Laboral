@@ -44,7 +44,7 @@ export default function AgendaContenido({ items }: { items: ItemContenido[] }) {
 
       {sinFecha.length > 0 && (
         <div className="space-y-2">
-          <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-soft">Sin fecha</h3>
+          <h3 className="text-xs font-semibold uppercase tracking-wide text-shell-muted">Sin fecha</h3>
           {sinFecha.map((item) => (
             <Link
               key={item.id}

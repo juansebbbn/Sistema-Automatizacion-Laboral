@@ -27,8 +27,8 @@ export default async function PaginaOfertas() {
         <main className="min-w-0 flex-1">
           <div className="max-w-7xl space-y-8">
             <div>
-              <h1 className="text-2xl font-semibold text-ink">Ofertas</h1>
-              <p className="mt-1 text-slate">
+              <h1 className="text-2xl font-semibold text-shell-ink">Ofertas</h1>
+              <p className="mt-1 text-shell-muted">
                 Buscá ofertas rankeadas según tu perfil de marca personal.
               </p>
             </div>

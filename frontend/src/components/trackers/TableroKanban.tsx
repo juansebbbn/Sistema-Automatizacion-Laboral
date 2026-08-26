@@ -21,12 +21,12 @@ export default function TableroKanban<T>({ columnas, items, obtenerEtapa, obtene
         const deLaColumna = items.filter((item) => obtenerEtapa(item) === columna.valor);
         return (
           <div key={columna.valor} className="min-w-0 space-y-2">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-soft">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-shell-muted">
               {columna.etiqueta} ({deLaColumna.length})
             </h3>
             <div className="space-y-2">
               {deLaColumna.length === 0 ? (
-                <p className="rounded-lg border border-dashed border-border px-3 py-4 text-center text-xs text-slate-soft">
+                <p className="rounded-lg border border-dashed border-white/20 px-3 py-4 text-center text-xs text-shell-muted">
                   Vacío
                 </p>
               ) : (

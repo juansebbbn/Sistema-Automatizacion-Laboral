@@ -43,7 +43,7 @@ export default async function PaginaCandidaturas({
         <main className="min-w-0 flex-1">
           <div className="max-w-6xl space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h1 className="text-2xl font-semibold text-ink">Seguimiento de candidaturas laborales</h1>
+              <h1 className="text-2xl font-semibold text-shell-ink">Seguimiento de candidaturas laborales</h1>
               <ToggleVista
                 base="/ofertas/candidaturas"
                 vistaActual={vistaActual}

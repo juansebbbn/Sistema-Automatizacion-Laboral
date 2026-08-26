@@ -11,8 +11,8 @@ export default function PaginaNotificaciones() {
       <BarraNavegacion />
       <div className="px-6 py-10">
         <div className="mx-auto max-w-2xl space-y-2">
-          <h1 className="text-2xl font-semibold text-ink">Notificaciones</h1>
-          <p className="text-sm text-slate-soft">Todavía no hay notificaciones.</p>
+          <h1 className="text-2xl font-semibold text-shell-ink">Notificaciones</h1>
+          <p className="text-sm text-shell-muted">Todavía no hay notificaciones.</p>
         </div>
       </div>
     </>

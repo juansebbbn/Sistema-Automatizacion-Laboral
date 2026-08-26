@@ -41,7 +41,7 @@ export default async function PaginaTrackerContenido({
         <main className="min-w-0 flex-1">
           <div className="max-w-6xl space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h1 className="text-2xl font-semibold text-ink">Seguimiento de contenido ({items.length})</h1>
+              <h1 className="text-2xl font-semibold text-shell-ink">Seguimiento de contenido ({items.length})</h1>
               <ToggleVista
                 base="/contenido/tracker"
                 vistaActual={vistaActual}

@@ -15,8 +15,8 @@ export default function PaginaAnalizarOferta() {
         <main className="min-w-0 flex-1">
           <div className="max-w-6xl space-y-6">
             <div>
-              <h1 className="text-2xl font-semibold text-ink">Analizar una oferta puntual</h1>
-              <p className="mt-2 text-slate">
+              <h1 className="text-2xl font-semibold text-shell-ink">Analizar una oferta puntual</h1>
+              <p className="mt-2 text-shell-muted">
                 Pegá el texto completo o un link (no LinkedIn) de una oferta que encontraste por tu
                 cuenta, y recibí un score de compatibilidad, un mensaje sugerido para el reclutador y
                 una recomendación de a quién contactar.

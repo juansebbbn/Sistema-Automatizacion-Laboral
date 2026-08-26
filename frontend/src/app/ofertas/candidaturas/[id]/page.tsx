@@ -36,7 +36,7 @@ export default async function PaginaFichaCandidatura({ params }: { params: Promi
               <span className="inline-flex rounded-full bg-candidaturas-tint px-3 py-1 text-xs font-semibold text-candidaturas">
                 Candidaturas
               </span>
-              <h1 className="mt-2 text-2xl font-semibold text-ink">
+              <h1 className="mt-2 text-2xl font-semibold text-shell-ink">
                 {candidatura.puesto} — {candidatura.empresa}
               </h1>
             </div>

@@ -8,7 +8,7 @@ function formatearFecha(iso: string): string {
 // sección 7.3) — acá se listan todas, más reciente primero, para ver cómo fue mejorando el perfil.
 export default function ListaHistorialAuditorias({ historial }: { historial: AuditoriaRespuesta[] }) {
   if (historial.length === 0) {
-    return <p className="text-sm text-slate-soft">Todavía no evaluaste ningún campo.</p>;
+    return <p className="text-sm text-shell-muted">Todavía no evaluaste ningún campo.</p>;
   }
 
   return (

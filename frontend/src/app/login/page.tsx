@@ -76,7 +76,7 @@ export default function PaginaLogin() {
         >
           marca·personal
         </Link>
-        <p className="mb-8 max-w-[26ch] text-balance text-center text-sm leading-relaxed text-white/70">
+        <p className="mb-8 text-balance text-center text-sm leading-relaxed text-white/70">
           Tu perfil, tu contenido y tus contactos, donde los dejaste.
         </p>
 

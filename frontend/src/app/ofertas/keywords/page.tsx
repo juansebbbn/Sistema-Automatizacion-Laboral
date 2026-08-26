@@ -25,8 +25,8 @@ export default async function PaginaKeywords() {
         <main className="min-w-0 flex-1">
           <div className="max-w-2xl space-y-6">
             <div>
-              <h1 className="text-2xl font-semibold text-ink">Keywords de búsqueda</h1>
-              <p className="mt-1 text-slate">
+              <h1 className="text-2xl font-semibold text-shell-ink">Keywords de búsqueda</h1>
+              <p className="mt-1 text-shell-muted">
                 El sistema arma la búsqueda internamente con estas palabras clave, derivadas de tu
                 perfil de marca personal.
               </p>

@@ -121,7 +121,7 @@ export default function BarraLateralSeccion({ enlaces }: { enlaces: Enlace[] }) 
           onClick={alternarOculta}
           aria-label="Mostrar secciones"
           title="Mostrar secciones"
-          className="flex items-center justify-center rounded-md border border-border bg-white p-2 text-slate-soft transition-colors hover:bg-primary-tint hover:text-primary lg:sticky lg:top-6"
+          className="flex items-center justify-center rounded-md border border-white/15 p-2 text-shell-muted transition-colors hover:bg-white/10 hover:text-shell-ink lg:sticky lg:top-6"
         >
           <IconoBarraLateral className="h-4 w-4" />
         </button>
@@ -130,14 +130,14 @@ export default function BarraLateralSeccion({ enlaces }: { enlaces: Enlace[] }) 
   }
 
   return (
-    <aside className="shrink-0 lg:w-56 lg:border-r lg:border-border lg:pr-4">
+    <aside className="shrink-0 lg:w-56 lg:border-r lg:border-white/10 lg:pr-4">
       <nav className="flex items-center gap-2 overflow-x-auto pb-1 lg:sticky lg:top-6 lg:flex-col lg:items-stretch lg:gap-1 lg:overflow-visible lg:pb-0">
         <button
           type="button"
           onClick={alternarOculta}
           aria-label="Ocultar secciones"
           title="Ocultar secciones"
-          className="flex shrink-0 items-center justify-center rounded-md border border-border p-2 text-slate-soft transition-colors hover:bg-primary-tint hover:text-primary lg:mb-1 lg:self-start"
+          className="flex shrink-0 items-center justify-center rounded-md border border-white/15 p-2 text-shell-muted transition-colors hover:bg-white/10 hover:text-shell-ink lg:mb-1 lg:self-start"
         >
           <IconoBarraLateral className="h-4 w-4" />
         </button>
@@ -152,8 +152,8 @@ export default function BarraLateralSeccion({ enlaces }: { enlaces: Enlace[] }) 
               aria-current={activo ? "page" : undefined}
               className={`shrink-0 whitespace-nowrap rounded-md border px-3 py-2 text-sm font-medium transition-colors lg:block lg:w-full lg:border-0 ${
                 activo
-                  ? "border-primary bg-primary text-white"
-                  : "border-border text-ink hover:bg-primary-tint hover:text-primary"
+                  ? "border-white bg-white text-primary-dark"
+                  : "border-white/15 text-shell-muted hover:bg-white/10 hover:text-shell-ink"
               }`}
             >
               {enlace.etiqueta}

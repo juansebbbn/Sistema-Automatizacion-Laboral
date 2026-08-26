@@ -70,7 +70,7 @@ export default function PaginaRegistro() {
         >
           marca·personal
         </Link>
-        <p className="mb-8 max-w-[30ch] text-balance text-center text-sm leading-relaxed text-white/70">
+        <p className="mb-8 text-balance text-center text-sm leading-relaxed text-white/70">
           Armá tu perfil de marca, buscá ofertas y generá contenido — todo en un solo lugar.
         </p>
 

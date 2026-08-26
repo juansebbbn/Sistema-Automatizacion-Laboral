@@ -34,7 +34,7 @@ export default async function PaginaFichaContacto({ params }: { params: Promise<
               <span className="inline-flex rounded-full bg-primary-tint px-3 py-1 text-xs font-semibold text-primary">
                 Contactos
               </span>
-              <h1 className="mt-2 text-2xl font-semibold text-ink">{contacto.nombre}</h1>
+              <h1 className="mt-2 text-2xl font-semibold text-shell-ink">{contacto.nombre}</h1>
             </div>
             <FichaContacto contacto={contacto} interacciones={interacciones} />
           </div>

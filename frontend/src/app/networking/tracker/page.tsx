@@ -39,8 +39,8 @@ export default async function PaginaTrackerContactos({
           <div className="max-w-5xl space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h1 className="text-2xl font-semibold text-ink">Seguimiento de contactos ({contactos.length})</h1>
-                <p className="mt-1 text-slate">
+                <h1 className="text-2xl font-semibold text-shell-ink">Seguimiento de contactos ({contactos.length})</h1>
+                <p className="mt-1 text-shell-muted">
                   A quién conocés, en qué etapa está la relación y cuál es el próximo paso.
                 </p>
               </div>

@@ -78,13 +78,37 @@ html {
   --color-contenido: #6b4a99;
   --color-contenido-tint: #efe9f6;
 
+  /*
+   * Pedido del usuario: la app logueada pasa de fondo claro a "azul como el landing" — el resto
+   * de la UI (cards, tablas, formularios) se queda blanca sobre ese fondo (ver ".landing-hero" y
+   * el "body" más abajo), así que estos dos tokens son solo para el texto que queda directo sobre
+   * el azul (títulos de página y la nav), nunca para texto dentro de una card blanca — ese sigue
+   * usando --color-ink/--color-slate de siempre.
+   */
+  --color-shell-ink: #f4f7fb;
+  --color-shell-muted: #b9c8de;
+
   --font-display: var(--font-display);
   --font-body: var(--font-body);
   --font-data: var(--font-data);
 }
 
+/*
+ * Pedido del usuario: la UI logueada pasa a compartir el mismo azul del landing en vez del fondo
+ * gris claro de antes — mismo degradé que ".landing-hero" (mismos 4 stops, ver más abajo). El
+ * landing/login/registro ya no dependen de esto (tienen su propio div ".landing-hero" encima que
+ * las cubre entero), así que este cambio es transparente para esas tres pantallas y solo se nota
+ * en el resto de la app.
+ *
+ * "background-attachment: fixed" es necesario, no solo estético: sin él, en una página más alta
+ * que el viewport el degradé se repite cada altura de viewport (el navegador propaga el fondo del
+ * body al "canvas" del documento, pero sigue sizeándolo contra el viewport, no contra la altura
+ * real de la página) — se veía como una costura horizontal fea cada ~900px de scroll. Fijo al
+ * viewport, un solo degradé cubre toda la ventana visible sin importar cuánto scrollees.
+ */
 body {
-  background: var(--background);
+  background: linear-gradient(180deg, #0b1f3a 0%, var(--color-primary-dark) 42%, var(--color-primary) 78%, #3e72ae 100%);
+  background-attachment: fixed;
   color: var(--foreground);
   font-family: var(--font-body), system-ui, sans-serif;
 }
@@ -189,11 +213,12 @@ select:focus-visible,
 /*
  * CAMBIOS.md (20/08/2026): degradé del hero del landing público ("/", app/page.tsx), reusado tal
  * cual en /login y /registro para que las tres pantallas previas al login compartan una misma
- * identidad visual de "puerta de entrada" — son las únicas pantallas oscuras de toda la app, a
- * propósito: no son el producto en sí, así que pueden tomarse una licencia visual que el resto de
- * la UI (deliberadamente clara, ver la nota de arriba sobre el modo oscuro) no se toma. El primer
- * color (#0B1F3A) no es un token del sistema — es el mismo azul primario oscurecido, solo para
- * dar el contraste dramático que tenía el degradé de referencia sin salirse de la familia de color.
+ * identidad visual de "puerta de entrada". Desde el pedido de usar este mismo azul en toda la app
+ * logueada (ver "body" más arriba, mismo degradé), estas tres pantallas ya no son las únicas
+ * oscuras — quedó igual acá para no depender de la cascada: cada una cubre el viewport entero con
+ * su propio div, así que no importa cuál gane. El primer color (#0B1F3A) no es un token del
+ * sistema — es el mismo azul primario oscurecido, solo para dar el contraste dramático que tenía
+ * el degradé de referencia sin salirse de la familia de color.
  */
 .landing-hero {
   background: linear-gradient(180deg, #0b1f3a 0%, var(--color-primary-dark) 42%, var(--color-primary) 78%, #3e72ae 100%);

@@ -37,7 +37,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="es"
       className={`${libreFranklin.variable} ${ibmPlexSans.variable} ${ibmPlexMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col bg-canvas">
+      <body className="min-h-full flex flex-col">
         <TransicionPagina>{children}</TransicionPagina>
       </body>
     </html>

@@ -32,14 +32,14 @@ export default async function PaginaAuditorPerfil() {
         <main className="min-w-0 flex-1">
           <div className="max-w-4xl space-y-10">
             <div>
-              <h1 className="text-2xl font-semibold text-ink">Auditor de perfil</h1>
-              <p className="mt-2 text-slate">
+              <h1 className="text-2xl font-semibold text-shell-ink">Auditor de perfil</h1>
+              <p className="mt-2 text-shell-muted">
                 Elegí la plataforma y el campo, pegá lo que tenés hoy, y recibí una evaluación con
                 sugerencia lista para pegar — vos decidís si la aplicás. Repetible en cualquier
                 momento: cada corrida queda en el historial.
               </p>
               {ultima && (
-                <p className="mt-2 text-xs text-slate-soft">
+                <p className="mt-2 text-xs text-shell-muted">
                   Última: {ultima.plataforma} · {ultima.campo} · {formatearFecha(ultima.fechaAuditoria)}
                 </p>
               )}

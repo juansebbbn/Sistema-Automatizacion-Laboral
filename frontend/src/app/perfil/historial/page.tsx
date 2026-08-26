@@ -25,7 +25,7 @@ export default async function PaginaHistorialAuditor() {
         <BarraLateralSeccion enlaces={ENLACES_PERFIL} />
         <main className="min-w-0 flex-1">
           <div className="max-w-4xl space-y-6">
-            <h1 className="text-2xl font-semibold text-ink">Historial de auditorías</h1>
+            <h1 className="text-2xl font-semibold text-shell-ink">Historial de auditorías</h1>
 
             <ListaHistorialAuditorias historial={historial} />
           </div>

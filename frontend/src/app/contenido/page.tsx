@@ -26,8 +26,8 @@ export default async function PaginaContenido() {
         <main className="min-w-0 flex-1">
           <div className="max-w-6xl space-y-10">
             <div>
-              <h1 className="text-2xl font-semibold text-ink">Generador de contenido</h1>
-              <p className="mt-2 text-slate">
+              <h1 className="text-2xl font-semibold text-shell-ink">Generador de contenido</h1>
+              <p className="mt-2 text-shell-muted">
                 Elegí el tema (o pegá un video de YouTube para sugerirlo) y uno o más formatos —
                 cada resultado pasa por un chequeo de calidad antes de mostrarse. Marcá los que
                 usaste como &quot;me gustó&quot; para que el sistema aprenda de tu contenido real

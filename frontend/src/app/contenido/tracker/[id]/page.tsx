@@ -34,7 +34,7 @@ export default async function PaginaFichaItemContenido({ params }: { params: Pro
               <span className="inline-flex rounded-full bg-contenido-tint px-3 py-1 text-xs font-semibold text-contenido">
                 Contenido
               </span>
-              <h1 className="mt-2 text-2xl font-semibold text-ink">{item.titulo}</h1>
+              <h1 className="mt-2 text-2xl font-semibold text-shell-ink">{item.titulo}</h1>
             </div>
             <FichaItemContenido item={item} contactos={contactos} />
           </div>

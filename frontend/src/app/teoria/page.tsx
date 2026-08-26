@@ -27,8 +27,8 @@ export default async function PaginaTeoria() {
         <main className="min-w-0 flex-1">
           <div className="max-w-3xl space-y-10">
             <div>
-              <h1 className="text-2xl font-semibold text-ink">Conceptos y bibliografía</h1>
-              <p className="mt-2 text-slate">
+              <h1 className="text-2xl font-semibold text-shell-ink">Conceptos y bibliografía</h1>
+              <p className="mt-2 text-shell-muted">
                 El fundamento teórico detrás de por qué el sistema funciona como funciona — para
                 entender el porqué, no solo recibir resultados.
               </p>
@@ -38,9 +38,9 @@ export default async function PaginaTeoria() {
               const conceptosDeCategoria = conceptos.filter((c) => c.categoria === cat.valor);
               return (
                 <section key={cat.valor} id={cat.valor} className="scroll-mt-20 space-y-4">
-                  <h2 className="text-lg font-semibold text-ink">{cat.etiqueta}</h2>
+                  <h2 className="text-lg font-semibold text-shell-ink">{cat.etiqueta}</h2>
                   {conceptosDeCategoria.length === 0 ? (
-                    <p className="text-sm text-slate-soft">
+                    <p className="text-sm text-shell-muted">
                       Todavía no hay contenido curado en esta categoría.
                     </p>
                   ) : (
@@ -52,14 +52,14 @@ export default async function PaginaTeoria() {
               );
             })}
 
-            <section className="space-y-3 border-t border-border pt-8">
-              <h2 className="text-lg font-semibold text-ink">Bibliografía completa</h2>
-              <ul className="space-y-1 text-sm text-ink">
+            <section className="space-y-3 border-t border-white/15 pt-8">
+              <h2 className="text-lg font-semibold text-shell-ink">Bibliografía completa</h2>
+              <ul className="space-y-1 text-sm text-shell-ink">
                 {bibliografia.map((ref) => (
                   <li key={ref.id}>
                     {ref.titulo}
-                    {ref.autor && <span className="text-slate-soft"> — {ref.autor}</span>}
-                    {ref.anio && <span className="text-slate-soft"> ({ref.anio})</span>}
+                    {ref.autor && <span className="text-shell-muted"> — {ref.autor}</span>}
+                    {ref.anio && <span className="text-shell-muted"> ({ref.anio})</span>}
                   </li>
                 ))}
               </ul>

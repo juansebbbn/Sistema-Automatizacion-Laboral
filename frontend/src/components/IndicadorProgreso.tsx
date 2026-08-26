@@ -55,7 +55,7 @@ export default function IndicadorProgreso({ pasos, pasoActual, etiquetas }: Prop
             {etiquetas?.[indice] && (
               <span
                 className={`mt-2 max-w-[6rem] text-center text-xs ${
-                  estado === "pendiente" ? "text-slate-soft" : "text-ink"
+                  estado === "pendiente" ? "text-shell-muted" : "text-shell-ink"
                 }`}
               >
                 {etiquetas[indice]}

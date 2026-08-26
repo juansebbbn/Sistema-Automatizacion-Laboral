@@ -71,10 +71,16 @@ function IconoUsuario({ className }: { className?: string }) {
 // varios módulos inalcanzables en pantallas chicas. Se resuelve con un menú hamburguesa <768px
 // y resaltando el link activo (usePathname) para que siempre quede claro en qué sección se está.
 //
-// CAMBIOS.md (20/08/2026): identidad "Azul Trayectoria" (documentacion/DISENO.md) — la sección
-// activa pasa de negro a azul primario, se agrega la marca a la izquierda (antes no existía
-// ningún ancla visual de identidad en la barra). El foco visible de cada link/botón lo cubre la
-// regla global :focus-visible de globals.css, no hace falta repetirla acá.
+// CAMBIOS.md (20/08/2026): identidad "Azul Trayectoria" — la sección activa pasa de negro a azul
+// primario, se agrega la marca a la izquierda (antes no existía ningún ancla visual de identidad
+// en la barra). El foco visible de cada link/botón lo cubre la regla global :focus-visible de
+// globals.css, no hace falta repetirla acá.
+//
+// Pedido del usuario: la app logueada pasa a compartir el fondo azul del landing (ver "body" en
+// globals.css) — esta barra queda transparente sobre ese degradé en vez de blanca, con texto
+// claro (--color-shell-ink/--color-shell-muted). El estado activo se invierte a "pill" blanca con
+// texto azul oscuro (antes azul con texto blanco) porque un acento del mismo azul del fondo no se
+// notaba — mismo criterio de contraste que usa el propio landing para sus botones sobre el degradé.
 export default function BarraNavegacion() {
   const pathname = usePathname();
   const [menuAbierto, setMenuAbierto] = useState(false);
@@ -84,10 +90,10 @@ export default function BarraNavegacion() {
   }
 
   return (
-    <nav className="border-b border-border bg-white px-4 sm:px-6">
+    <nav className="border-b border-white/10 px-4 sm:px-6">
       <div className="flex items-center justify-between py-3">
         <div className="flex items-center gap-6">
-          <Link href="/onboarding" className="rounded-sm font-display text-[15px] font-bold tracking-tight text-orange-500">
+          <Link href="/onboarding" className="rounded-sm font-display text-[15px] font-bold tracking-tight text-orange-400">
             marca·personal
           </Link>
 
@@ -101,8 +107,8 @@ export default function BarraNavegacion() {
                   aria-current={activo ? "page" : undefined}
                   className={`whitespace-nowrap rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
                     activo
-                      ? "bg-primary text-white"
-                      : "text-slate hover:bg-primary-tint hover:text-primary"
+                      ? "bg-white text-primary-dark"
+                      : "text-shell-muted hover:bg-white/10 hover:text-shell-ink"
                   }`}
                 >
                   {enlace.etiqueta}
@@ -117,7 +123,7 @@ export default function BarraNavegacion() {
           onClick={() => setMenuAbierto((abierto) => !abierto)}
           aria-expanded={menuAbierto}
           aria-label="Abrir menú de navegación"
-          className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-ink hover:bg-primary-tint md:hidden"
+          className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm font-medium text-shell-ink hover:bg-white/10 md:hidden"
         >
           <span aria-hidden className="text-lg leading-none">
             {menuAbierto ? "✕" : "☰"}
@@ -132,8 +138,8 @@ export default function BarraNavegacion() {
             aria-current={esActivo("/notificaciones") ? "page" : undefined}
             className={`rounded-md p-1.5 transition-colors ${
               esActivo("/notificaciones")
-                ? "bg-primary text-white"
-                : "text-slate-soft hover:bg-primary-tint hover:text-primary"
+                ? "bg-white text-primary-dark"
+                : "text-shell-muted hover:bg-white/10 hover:text-shell-ink"
             }`}
           >
             <IconoCampana className="h-5 w-5" />
@@ -144,14 +150,14 @@ export default function BarraNavegacion() {
             aria-current={esActivo("/cuenta") ? "page" : undefined}
             className={`rounded-md p-1.5 transition-colors ${
               esActivo("/cuenta")
-                ? "bg-primary text-white"
-                : "text-slate-soft hover:bg-primary-tint hover:text-primary"
+                ? "bg-white text-primary-dark"
+                : "text-shell-muted hover:bg-white/10 hover:text-shell-ink"
             }`}
           >
             <IconoUsuario className="h-5 w-5" />
           </Link>
           <BotonCerrarSesion
-            className="rounded-md p-1.5 text-slate-soft transition-colors hover:bg-primary-tint hover:text-primary"
+            className="rounded-md p-1.5 text-shell-muted transition-colors hover:bg-white/10 hover:text-shell-ink"
           >
             <span className="sr-only">Cerrar sesión</span>
             <IconoCerrarSesion className="h-5 w-5" />
@@ -160,7 +166,7 @@ export default function BarraNavegacion() {
       </div>
 
       {menuAbierto && (
-        <div className="flex flex-col gap-1 border-t border-border py-3 md:hidden">
+        <div className="flex flex-col gap-1 border-t border-white/10 py-3 md:hidden">
           {ENLACES.map((enlace) => {
             const activo = esActivo(enlace.prefijoActivo ?? enlace.href);
             return (
@@ -170,7 +176,7 @@ export default function BarraNavegacion() {
                 onClick={() => setMenuAbierto(false)}
                 aria-current={activo ? "page" : undefined}
                 className={`rounded-md px-3 py-2 text-sm font-medium ${
-                  activo ? "bg-primary text-white" : "text-ink hover:bg-primary-tint"
+                  activo ? "bg-white text-primary-dark" : "text-shell-ink hover:bg-white/10"
                 }`}
               >
                 {enlace.etiqueta}
@@ -182,7 +188,7 @@ export default function BarraNavegacion() {
             onClick={() => setMenuAbierto(false)}
             aria-current={esActivo("/notificaciones") ? "page" : undefined}
             className={`mt-1 flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium ${
-              esActivo("/notificaciones") ? "bg-primary text-white" : "text-ink hover:bg-primary-tint"
+              esActivo("/notificaciones") ? "bg-white text-primary-dark" : "text-shell-ink hover:bg-white/10"
             }`}
           >
             <IconoCampana className="h-4 w-4" />
@@ -193,13 +199,13 @@ export default function BarraNavegacion() {
             onClick={() => setMenuAbierto(false)}
             aria-current={esActivo("/cuenta") ? "page" : undefined}
             className={`flex items-center gap-2 rounded-md px-3 py-2 text-sm font-medium ${
-              esActivo("/cuenta") ? "bg-primary text-white" : "text-ink hover:bg-primary-tint"
+              esActivo("/cuenta") ? "bg-white text-primary-dark" : "text-shell-ink hover:bg-white/10"
             }`}
           >
             <IconoUsuario className="h-4 w-4" />
             Mi cuenta
           </a>
-          <BotonCerrarSesion className="flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-slate-soft hover:bg-primary-tint hover:text-primary">
+          <BotonCerrarSesion className="flex items-center gap-2 rounded-md px-3 py-2 text-left text-sm text-shell-muted hover:bg-white/10 hover:text-shell-ink">
             <IconoCerrarSesion className="h-4 w-4" />
             Cerrar sesión
           </BotonCerrarSesion>
