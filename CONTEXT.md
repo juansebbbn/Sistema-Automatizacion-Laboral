@@ -2890,3 +2890,61 @@ empresas por ciudad).
 **Bloqueos o dudas (si aplica):**
 - Ninguno nuevo sobre lo implementado en esta sesión — ver el problema de compilación preexistente
   arriba, que bloquea verificar el backend completo pero no está relacionado a este cambio.
+
+---
+
+## [31/08/2026] — Resolución del bloqueo de compilación del backend (no era un bug de código)
+
+**Hecho:**
+- Se retomó el pendiente de la entrada anterior: el backend no compilaba de punta a punta por
+  supuestos getters/setters de Lombok faltantes en `ImagenEjemploContenido`,
+  `ImagenEjemploPreferencia`, `PosteoGenerado` y `EjemploContenido`.
+- Diagnóstico: **no era un bug de código.** Las cuatro clases tienen `@Getter`/`@Setter` bien
+  puestos. El problema era que el `mvn` de Homebrew en esta máquina (`/opt/homebrew/bin/mvn`) trae
+  un wrapper que fija `JAVA_HOME` al JDK genérico `openjdk` (26.0.1) cuando la variable no está
+  seteada en el shell, en vez de al `openjdk@21` que pide `pom.xml` — mientras que el `java` suelto
+  del `PATH` sí resuelve a la versión 21 (por eso `java -version` mentía y parecía que el JDK
+  activo era el correcto). Lombok 1.18.34 no soporta los internals de JDK 26 todavía, así que el
+  procesador de anotaciones fallaba en silencio y no generaba los accesores, pero el build no
+  cortaba ahí — el `NoClassDefFoundError`/`cannot find symbol` aparecía recién al compilar
+  `ContenidoServicio.java`, que es quien los usa.
+- Confirmado corriendo `mvn compile` con `JAVA_HOME` apuntado a mano al `openjdk@21` de Homebrew:
+  compila limpio. Con eso resuelto, `mvn clean test` corrió las 94 pruebas del backend por primera
+  vez en varias sesiones. Salieron dos problemas más, ambos independientes del de Lombok:
+  1. Un `NoClassDefFoundError: PerfilMarcaPersonalRespuesta` en `ContactoServicioTest` al correr
+     sin `clean` — era una clase compilada vieja quedada en `target/` de un build anterior (de
+     antes de algún refactor de paquetes), no un problema real. Se resolvió solo al usar
+     `mvn clean test` en vez de `mvn test`.
+  2. Un test roto de verdad: `BuscadorOfertasServicioTest` (paquete `ofertas`) tenía un caso
+     (`buscar_conMasDeDiezOfertasCombinadas_capaAlTopeAntesDeCachear`) que esperaba que el tope
+     duro de resultados por búsqueda fuera 10, pero el propio comentario en
+     `BuscadorOfertasServicio.MAXIMO_OFERTAS_POR_BUSQUEDA` (commit `4ef8e2f`, refactor de paquetes)
+     explica que ese tope se subió a propósito de 10 a 40 porque el frontend de `/ofertas` arma
+     "Recomendados" + hasta 4 grupos "por plataforma" de 5 ofertas cada uno a partir del mismo
+     pool — el test simplemente no se había actualizado junto con ese cambio de negocio. Se
+     renombró el test a `buscar_conMasDeCuarentaOfertasCombinadas_capaAlTopeAntesDeCachear` y se
+     ajustaron los números (50 ofertas de entrada, tope esperado 40) para que valide el
+     comportamiento actual e intencional en vez del viejo.
+- **Verificado:** `mvn clean test` con `JAVA_HOME` correcto — 94/94 tests OK, sin fallos ni
+  errores.
+
+**Decisiones técnicas tomadas:**
+- No se tocó `pom.xml` ni se fijó ningún `JAVA_HOME`/toolchain a nivel de proyecto — es un problema
+  de configuración de esta máquina (el wrapper de `mvn` de Homebrew), no del repo. Si vuelve a
+  aparecer el mismo síntoma (getters/setters de Lombok "faltantes" que compilan bien en el IDE),
+  revisar primero qué JDK está usando el `mvn` de la terminal (`mvn -v`) antes de sospechar del
+  código.
+- El único cambio de código real fue actualizar el test desactualizado de
+  `BuscadorOfertasServicioTest` para que coincida con el tope de 40 ya vigente en producción — no
+  se tocó `BuscadorOfertasServicio.java`.
+
+**Pendiente / próximos pasos:**
+- Si se quiere evitar que este problema de `JAVA_HOME` vuelva a confundir a alguien en esta
+  máquina, considerar exportar `JAVA_HOME=/opt/homebrew/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home`
+  en el perfil de shell (no se hizo en esta sesión por ser un cambio al entorno de la máquina, no
+  al repo, y no fue pedido).
+- Los mismos pendientes de entradas anteriores (imágenes de onboarding, mapa de empresas por
+  ciudad).
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno.

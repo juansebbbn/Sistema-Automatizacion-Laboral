@@ -91,16 +91,16 @@ class BuscadorOfertasServicioTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void buscar_conMasDeDiezOfertasCombinadas_capaAlTopeAntesDeCachear() {
+    void buscar_conMasDeCuarentaOfertasCombinadas_capaAlTopeAntesDeCachear() {
         when(contextoUsuarioActual.usuarioId()).thenReturn(USUARIO_ID);
         when(keywordRepositorio.findAllByUsuarioIdAndActivaTrue(USUARIO_ID)).thenReturn(List.of(keywordActiva("backend")));
         when(perfilServicio.obtenerSiExiste()).thenReturn(Optional.empty());
         when(ofertaCacheRepositorio.findAllByHashBusquedaAndFechaCacheadoAfter(anyString(), any())).thenReturn(List.of());
 
-        List<OfertaExterna> quince = IntStream.range(0, 15).mapToObj(i -> oferta("id" + i)).toList();
+        List<OfertaExterna> cincuenta = IntStream.range(0, 50).mapToObj(i -> oferta("id" + i)).toList();
         when(fuentePrimaria.fuenteInterna()).thenReturn("arbeitnow");
         when(fuentePrimaria.estaDisponible()).thenReturn(true);
-        when(fuentePrimaria.buscar(any(), any(), any())).thenReturn(Mono.just(quince));
+        when(fuentePrimaria.buscar(any(), any(), any())).thenReturn(Mono.just(cincuenta));
         when(ofertaCacheRepositorio.saveAll(anyList())).thenAnswer(inv -> {
             List<OfertaCache> guardadas = inv.getArgument(0);
             guardadas.forEach(o -> o.setId(UUID.randomUUID()));
@@ -110,10 +110,10 @@ class BuscadorOfertasServicioTest {
         var servicio = crearServicio(List.of(fuentePrimaria));
         var resultado = servicio.buscar(null, null, null);
 
-        assertThat(resultado).hasSize(10);
+        assertThat(resultado).hasSize(40);
 
         var capturador = ArgumentCaptor.forClass(List.class);
         verify(ofertaCacheRepositorio).saveAll(capturador.capture());
-        assertThat((List<OfertaCache>) capturador.getValue()).hasSize(10);
+        assertThat((List<OfertaCache>) capturador.getValue()).hasSize(40);
     }
 }
