@@ -24,18 +24,27 @@ import BotonCerrarSesion, { IconoCerrarSesion } from "@/components/BotonCerrarSe
 // backend) no se tocaron — el pedido fue puntual sobre el nombre visible, no sobre la URL ni la
 // arquitectura, y renombrar eso hubiese sido un cambio mucho más grande e innecesario para lo
 // pedido.
-// "Contactos" enlaza directo al tracker (Seguimiento pasó a ser el default de esa sección,
-// pedido puntual del usuario), pero "activo" tiene que seguir cubriendo toda la sección
-// /networking/* (incluida /networking, la carga de CSV) — por eso lleva `prefijoActivo` propio
-// en vez de derivarlo de `href` como el resto de los enlaces.
+// CAMBIOS.md (27/08/2026): los 4 trackers (candidaturas, contenido, contactos, empresas) se
+// juntaron en la sección nueva "Seguimiento" — se agrega acá, después de "Primeros pasos", porque
+// es donde el usuario vuelve seguido. "Contactos" pasa a apuntar directo a /networking (la carga
+// de CSV/alta manual, único contenido que le quedó a esa sección tras mudar el tracker) — ya no
+// necesita el `prefijoActivo` que tenía antes (apuntaba a /networking/tracker, más profundo que la
+// raíz de la sección), así que se sacó ese campo entero de ENLACES. "Empresas" sigue en /empresas,
+// que ahora es directamente el mapa (el tracker se mudó a /seguimiento/empresas).
+//
+// CAMBIOS.md (27/08/2026): "Auditor de perfil" y "Teoría" se sacan de este listado a pedido del
+// usuario — pierden visibilidad en la barra, pero las rutas (/perfil, /teoria) y sus componentes
+// siguen intactos, no se borró nada. Si se quiere revertir, alcanza con volver a agregar esas dos
+// entradas acá.
+//
+// CAMBIOS.md (27/08/2026): "Seguimiento" pasa al final del listado, pedido explícito del usuario.
 const ENLACES = [
   { href: "/onboarding", etiqueta: "Primeros pasos" },
   { href: "/ofertas", etiqueta: "Ofertas" },
   { href: "/contenido", etiqueta: "Contenido" },
-  { href: "/networking/tracker", etiqueta: "Contactos", prefijoActivo: "/networking" },
+  { href: "/networking", etiqueta: "Contactos" },
   { href: "/empresas", etiqueta: "Empresas" },
-  { href: "/perfil", etiqueta: "Auditor de perfil" },
-  { href: "/teoria", etiqueta: "Teoría" },
+  { href: "/seguimiento", etiqueta: "Seguimiento" },
 ];
 
 // Iconos funcionales (documentacion/DISENO.md: "sin iconografía decorativa ni ilustraciones — los
@@ -99,7 +108,7 @@ export default function BarraNavegacion() {
 
           <div className="hidden gap-1 md:flex">
             {ENLACES.map((enlace) => {
-              const activo = esActivo(enlace.prefijoActivo ?? enlace.href);
+              const activo = esActivo(enlace.href);
               return (
                 <a
                   key={enlace.href}
@@ -168,7 +177,7 @@ export default function BarraNavegacion() {
       {menuAbierto && (
         <div className="flex flex-col gap-1 border-t border-white/10 py-3 md:hidden">
           {ENLACES.map((enlace) => {
-            const activo = esActivo(enlace.prefijoActivo ?? enlace.href);
+            const activo = esActivo(enlace.href);
             return (
               <a
                 key={enlace.href}

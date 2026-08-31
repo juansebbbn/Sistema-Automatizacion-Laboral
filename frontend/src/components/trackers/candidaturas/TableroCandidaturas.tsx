@@ -30,7 +30,7 @@ export default function TableroCandidaturas({ candidaturas }: { candidaturas: Ca
       obtenerEtapa={(c) => c.etapa}
       renderCard={(candidatura) => (
         <div className="space-y-2 rounded-lg border border-border bg-white p-3 shadow-sm">
-          <Link href={`/ofertas/candidaturas/${candidatura.id}`} className="block text-sm font-medium text-ink hover:text-candidaturas">
+          <Link href={`/seguimiento/candidaturas/${candidatura.id}`} className="block text-sm font-medium text-ink hover:text-candidaturas">
             {candidatura.puesto}
           </Link>
           <p className="text-xs text-slate">{candidatura.empresa}</p>

@@ -45,7 +45,7 @@ export default function FichaItemContenido({
     if (!confirm(`¿Eliminar "${item.titulo}"? Esta acción no se puede deshacer.`)) return;
     setEliminando(true);
     await fetch(`/api/trackers/contenido/${item.id}`, { method: "DELETE" });
-    router.push("/contenido/tracker");
+    router.push("/seguimiento/contenido");
     router.refresh();
   }
 

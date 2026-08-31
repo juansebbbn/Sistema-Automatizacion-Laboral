@@ -4,7 +4,7 @@ import BarraLateralSeccion from "@/components/BarraLateralSeccion";
 import FichaContacto from "@/components/trackers/contactos/FichaContacto";
 import { llamarApi, redirigirSiSesionInvalida, ErrorSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
-import { ENLACES_NETWORKING } from "@/lib/navegacion-secciones";
+import { ENLACES_SEGUIMIENTO } from "@/lib/navegacion-secciones";
 import type { Contacto, InteraccionContacto } from "@/lib/tipos";
 
 export default async function PaginaFichaContacto({ params }: { params: Promise<{ id: string }> }) {
@@ -27,7 +27,7 @@ export default async function PaginaFichaContacto({ params }: { params: Promise<
     <>
       <BarraNavegacion />
       <div className="flex flex-col gap-6 px-6 py-10 lg:flex-row lg:gap-8">
-        <BarraLateralSeccion enlaces={ENLACES_NETWORKING} />
+        <BarraLateralSeccion enlaces={ENLACES_SEGUIMIENTO} />
         <main className="min-w-0 flex-1">
           <div className="max-w-2xl space-y-6">
             <div>

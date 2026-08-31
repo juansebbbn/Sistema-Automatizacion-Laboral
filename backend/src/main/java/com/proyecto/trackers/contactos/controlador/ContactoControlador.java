@@ -1,6 +1,8 @@
 package com.proyecto.trackers.contactos.controlador;
 
 import com.proyecto.trackers.contactos.dto.ActualizarContactoSolicitud;
+import com.proyecto.trackers.contactos.dto.AnalisisPerfilRespuesta;
+import com.proyecto.trackers.contactos.dto.AnalizarPerfilSolicitud;
 import com.proyecto.trackers.contactos.dto.ContactoRespuesta;
 import com.proyecto.trackers.contactos.dto.CrearContactoSolicitud;
 import com.proyecto.trackers.contactos.dto.GuiaBusquedaSolicitud;
@@ -93,5 +95,10 @@ public class ContactoControlador {
     @PostMapping("/guia-busqueda")
     public TextoGeneradoRespuesta generarGuiaBusqueda(@Valid @RequestBody GuiaBusquedaSolicitud solicitud) {
         return servicio.generarGuiaBusqueda(solicitud);
+    }
+
+    @PostMapping("/analizar-perfil")
+    public AnalisisPerfilRespuesta analizarPerfil(@Valid @RequestBody AnalizarPerfilSolicitud solicitud) {
+        return servicio.analizarPerfil(solicitud);
     }
 }

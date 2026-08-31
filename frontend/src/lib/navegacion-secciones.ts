@@ -7,7 +7,6 @@
 // estar linkeada desde la barra lateral de la sección.
 export const ENLACES_CONTENIDO = [
   { href: "/contenido", etiqueta: "Generador" },
-  { href: "/contenido/tracker", etiqueta: "Seguimiento" },
   { href: "/contenido/historial", etiqueta: "Historial" },
 ];
 
@@ -16,28 +15,29 @@ export const ENLACES_PERFIL = [
   { href: "/perfil/historial", etiqueta: "Historial" },
 ];
 
-// CAMBIOS.md (21/08/2026): los trackers dejaron de tener su propia sección — el de candidaturas
-// vive acá, dentro de Ofertas (el de contenido vive en ENLACES_CONTENIDO, el de contactos pasó a
-// ser el módulo Networking).
+// Sección "Contactos" (CAMBIOS.md, 27/08/2026) — /networking solo tenía la carga de CSV desde que
+// el tracker se mudó a /seguimiento/contactos, y no tenía barra lateral propia. Se agrega acá junto
+// con "Analizar contacto" (perfil pegado + guía de búsqueda, ver FormularioAnalizarContacto).
+export const ENLACES_CONTACTOS = [
+  { href: "/networking", etiqueta: "Carga de contactos" },
+  { href: "/networking/analizar", etiqueta: "Analizar contacto" },
+];
+
 export const ENLACES_OFERTAS = [
   { href: "/ofertas", etiqueta: "Buscar ofertas" },
   { href: "/ofertas/analizar", etiqueta: "Analizar oferta puntual" },
-  { href: "/ofertas/candidaturas", etiqueta: "Ver candidaturas" },
 ];
 
-// CAMBIOS.md (21/08/2026): Networking separa la carga de contactos (alta manual + import de CSV)
-// del tracker (tablero/tabla de seguimiento) — dos pasos distintos del mismo flujo, cada uno con
-// su propia página en vez de compartir una sola pantalla larga.
-export const ENLACES_NETWORKING = [
-  { href: "/networking/tracker", etiqueta: "Seguimiento" },
-  { href: "/networking", etiqueta: "Carga de contactos" },
-];
-
-// Módulo "Empresas" — tracker de empresas + mapa (CAMBIOS.md, 26/08/2026: el mapa por ahora solo
-// muestra el mapa en sí, sin datos cargados — próxima etapa suma empresas de software por ciudad).
-export const ENLACES_EMPRESAS = [
-  { href: "/empresas", etiqueta: "Tracker" },
-  { href: "/empresas/mapa", etiqueta: "Mapa" },
+// Sección "Seguimiento" (CAMBIOS.md, 27/08/2026) — junta los 4 trackers que antes vivían
+// repartidos en Ofertas (candidaturas), Contenido, Networking (contactos) y Empresas, más el
+// resumen con la agenda combinada de "Próximas acciones". Empresas y Networking quedaron con un
+// solo ítem cada uno (mapa / carga de contactos) y perdieron su sidebar.
+export const ENLACES_SEGUIMIENTO = [
+  { href: "/seguimiento", etiqueta: "Resumen" },
+  { href: "/seguimiento/candidaturas", etiqueta: "Candidaturas" },
+  { href: "/seguimiento/contenido", etiqueta: "Contenido" },
+  { href: "/seguimiento/contactos", etiqueta: "Contactos" },
+  { href: "/seguimiento/empresas", etiqueta: "Empresas" },
 ];
 
 // Categorías de teoría (documentacion/SPEC.md sección 11.3) — única fuente de verdad, usada tanto

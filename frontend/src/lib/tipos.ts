@@ -215,6 +215,25 @@ export interface ResumenImportacion {
   filasIgnoradas: number;
 }
 
+export interface AnalizarPerfilDatos {
+  texto: string;
+}
+
+export interface AnalisisPerfil {
+  scoreCompatibilidad: number;
+  porQueValeLaPena: string;
+  comoAbordarlo: string;
+  mensajeApertura: string;
+}
+
+export interface GuiaBusquedaDatos {
+  contexto: string;
+}
+
+export interface TextoGenerado {
+  texto: string;
+}
+
 // Refleja los DTOs de OfertasControlador y CandidaturaControlador (documentacion/SPEC.md sección 9).
 export interface OfertaResultado {
   id: string;
@@ -426,4 +445,28 @@ export interface CrearInteraccionEmpresaDatos {
   resumen: string;
   proximoPaso?: string | null;
   fechaProximoPaso?: string | null;
+}
+
+// Refleja GET /api/empresas/proximos-pasos — fila liviana para la agenda combinada de
+// "Seguimiento" (CAMBIOS.md, 27/08/2026), evita traer cada Empresa completa con sus interacciones.
+export interface ProximoPasoEmpresa {
+  interaccionId: string;
+  empresaId: string;
+  empresaNombre: string;
+  proximoPaso: string | null;
+  fechaProximoPaso: string | null;
+}
+
+// Sección "Seguimiento" (CAMBIOS.md, 27/08/2026) — junta los 4 trackers (antes repartidos en
+// Ofertas/Contenido/Networking/Empresas) en un solo lugar. Cada uno de los 4 tiene su propio campo
+// de fecha "próxima acción" con nombre y tipo distintos — se normalizan a esto antes de armar la
+// agenda combinada, así el componente de agenda no necesita conocer los 4 tipos originales.
+export type ModuloSeguimiento = "candidaturas" | "contenido" | "contactos" | "empresas";
+
+export interface AccionPendiente {
+  id: string;
+  fecha: string | null;
+  descripcion: string;
+  modulo: ModuloSeguimiento;
+  href: string;
 }

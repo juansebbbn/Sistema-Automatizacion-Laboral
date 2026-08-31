@@ -30,7 +30,7 @@ export default function TableroContactos({ contactos }: { contactos: Contacto[] 
       obtenerEtapa={(c) => c.etapa}
       renderCard={(contacto) => (
         <div className="space-y-2 rounded-lg border border-border bg-white p-3 shadow-sm">
-          <Link href={`/networking/tracker/${contacto.id}`} className="block text-sm font-medium text-ink hover:text-primary">
+          <Link href={`/seguimiento/contactos/${contacto.id}`} className="block text-sm font-medium text-ink hover:text-primary">
             {contacto.nombre}
           </Link>
           {contacto.empresa && <p className="text-xs text-slate">{contacto.empresa}</p>}

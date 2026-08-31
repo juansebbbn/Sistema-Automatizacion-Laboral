@@ -1,12 +1,12 @@
 import { notFound } from "next/navigation";
 import BarraNavegacion from "@/components/BarraNavegacion";
 import BarraLateralSeccion from "@/components/BarraLateralSeccion";
-import SeccionDatosGenerales from "@/components/empresas/SeccionDatosGenerales";
-import SeccionContactos from "@/components/empresas/SeccionContactos";
-import SeccionInteracciones from "@/components/empresas/SeccionInteracciones";
+import SeccionDatosGenerales from "@/components/trackers/empresas/SeccionDatosGenerales";
+import SeccionContactos from "@/components/trackers/empresas/SeccionContactos";
+import SeccionInteracciones from "@/components/trackers/empresas/SeccionInteracciones";
 import { ErrorSesionInvalida, llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
-import { ENLACES_EMPRESAS } from "@/lib/navegacion-secciones";
+import { ENLACES_SEGUIMIENTO } from "@/lib/navegacion-secciones";
 import type { EmpresaDetalle } from "@/lib/tipos";
 
 // Ficha de la empresa — datos generales editables, contactos y timeline de interacciones (mismo
@@ -27,7 +27,7 @@ export default async function PaginaDetalleEmpresa({ params }: { params: Promise
     <>
       <BarraNavegacion />
       <div className="flex flex-col gap-6 px-6 py-10 lg:flex-row lg:gap-8">
-        <BarraLateralSeccion enlaces={ENLACES_EMPRESAS} />
+        <BarraLateralSeccion enlaces={ENLACES_SEGUIMIENTO} />
         <main className="min-w-0 flex-1">
           <div className="max-w-3xl space-y-6">
             <div>

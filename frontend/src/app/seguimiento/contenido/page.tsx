@@ -7,11 +7,11 @@ import TablaContenido from "@/components/trackers/contenido/TablaContenido";
 import FormularioNuevoItemContenido from "@/components/trackers/contenido/FormularioNuevoItemContenido";
 import { llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
-import { ENLACES_CONTENIDO } from "@/lib/navegacion-secciones";
+import { ENLACES_SEGUIMIENTO } from "@/lib/navegacion-secciones";
 import type { Contacto, ItemContenido } from "@/lib/tipos";
 
-// Tracker de contenido, ahora parte de la sección Contenido (CAMBIOS.md, 21/08/2026) — antes
-// vivía bajo el hub genérico /trackers junto con los otros dos trackers.
+// Tracker de contenido, ahora parte de la sección Seguimiento (CAMBIOS.md, 27/08/2026) — antes
+// vivía dentro de Contenido.
 export default async function PaginaTrackerContenido({
   searchParams,
 }: {
@@ -37,13 +37,13 @@ export default async function PaginaTrackerContenido({
     <>
       <BarraNavegacion />
       <div className="flex flex-col gap-6 px-6 py-10 lg:flex-row lg:gap-8">
-        <BarraLateralSeccion enlaces={ENLACES_CONTENIDO} />
+        <BarraLateralSeccion enlaces={ENLACES_SEGUIMIENTO} />
         <main className="min-w-0 flex-1">
           <div className="max-w-6xl space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h1 className="text-2xl font-semibold text-shell-ink">Seguimiento de contenido ({items.length})</h1>
               <ToggleVista
-                base="/contenido/tracker"
+                base="/seguimiento/contenido"
                 vistaActual={vistaActual}
                 opciones={[
                   { valor: "", etiqueta: "Tabla" },

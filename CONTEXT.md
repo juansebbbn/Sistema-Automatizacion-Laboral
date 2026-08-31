@@ -2794,3 +2794,99 @@ empresas por ciudad).
 
 **Bloqueos o dudas (si aplica):**
 - Ninguno nuevo.
+
+---
+
+## [27/08/2026] — Nav principal: ocultar Auditor/Teoría y mover Seguimiento al final
+
+**Hecho:**
+- Pedido puntual del usuario: sacarle visibilidad a las secciones "Auditor de perfil" y "Teoría"
+  de la barra de navegación principal, sin borrarlas del todo.
+- Se sacaron las dos entradas del array `ENLACES` en `frontend/src/components/BarraNavegacion.tsx`
+  (usado tanto por el nav de escritorio como por el menú hamburguesa mobile, es el mismo array).
+  Las rutas `/perfil` y `/teoria`, sus componentes (`components/auditor/`, `components/teoria/`) y
+  sus propios listados de sidebar (`ENLACES_PERFIL`, `ENLACES_TEORIA` en
+  `lib/navegacion-secciones.ts`) quedaron intactos — solo dejaron de ser alcanzables desde el nav
+  de arriba. Para revertir alcanza con volver a agregar esas dos entradas al array.
+- No se tocó el botón "Auditor de perfil" del asistente de onboarding
+  (`components/onboarding/AsistenteOnboarding.tsx:227`, un `router.push("/perfil")` dentro de un
+  paso del wizard) — es parte de un flujo guiado, no un link de sección, y no fue parte de lo
+  pedido.
+- Segundo pedido en la misma sesión: mover "Seguimiento" al final del mismo array (antes iba
+  segundo, justo después de "Primeros pasos"). Orden final del nav:
+  Primeros pasos → Ofertas → Contenido → Contactos → Empresas → Seguimiento.
+- **Verificado:** cambio acotado a un solo archivo (un array de literales), sin lógica nueva — no
+  se corrió build/lint aparte porque no hay riesgo de romper tipos (mismo shape de objeto en todas
+  las entradas).
+
+**Decisiones técnicas tomadas:**
+- Ocultar en vez de eliminar: se interpretó "sacales visibilidad" literalmente como sacar el link
+  del nav, no borrar rutas/componentes/DTOs asociados (el resto de los archivos ya modificados en
+  el working tree al empezar la sesión no se tocó, son de otro trabajo en curso).
+
+**Pendiente / próximos pasos:** los mismos de entradas anteriores (imágenes de onboarding, mapa de
+empresas por ciudad).
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno nuevo.
+
+---
+
+## [27/08/2026] — Barra lateral en Contactos + "Analizar contacto"
+
+**Hecho:**
+- Pedido del usuario: darle a la sección Contactos (`/networking`) una barra lateral propia, con
+  lo que ya había (la carga de CSV) más un ítem nuevo de "analizar contacto". Como el pedido era
+  ambiguo sobre qué significa "analizar" y tocaba varios archivos, se preguntó antes de escribir
+  código (regla de `CLAUDE.md`, sección "Antes de implementar").
+- Al explorar el código se encontró que el backend ya tenía un endpoint terminado y **nunca
+  conectado a ninguna pantalla**: `POST /api/trackers/contactos/guia-busqueda`
+  (`ContactoServicio.generarGuiaBusqueda`) — dado un contexto libre de a quién se quiere encontrar,
+  Claude sugiere términos de búsqueda para la barra de LinkedIn. Incluso tenía ya su proxy en el
+  frontend (`app/api/trackers/contactos/guia-busqueda/route.ts`) sin ningún formulario que lo
+  llamara.
+- El usuario eligió combinar dos funciones bajo un solo ítem de sidebar "Analizar contacto": (1)
+  esa guía de búsqueda ya existente, y (3) una función nueva para analizar el texto de un perfil de
+  LinkedIn pegado a mano (nunca se hace fetch ni scraping — principio rector). Se resolvió con
+  pestañas dentro de la misma página, mismo patrón que el toggle texto/link de "Analizar oferta
+  puntual" en Ofertas.
+- **Backend** (`com.proyecto.trackers.contactos`): DTOs nuevos `AnalizarPerfilSolicitud` (texto
+  pegado) y `AnalisisPerfilRespuesta` (`scoreCompatibilidad`, `porQueValeLaPena`, `comoAbordarlo`,
+  `mensajeApertura`); `ContactoServicio.analizarPerfil(...)` arma el prompt (perfil pegado + perfil
+  de marca personal del usuario) y llama a `AnthropicCliente.generarJson` — mismo patrón que
+  `generarMensajeReconexion`/`generarGuiaBusqueda` (no persiste nada, requiere onboarding completo
+  o tira 404); nuevo endpoint `POST /api/trackers/contactos/analizar-perfil` en
+  `ContactoControlador`.
+- **Frontend:** tipos `AnalizarPerfilDatos`/`AnalisisPerfil`/`GuiaBusquedaDatos`/`TextoGenerado` en
+  `lib/tipos.ts`; proxy nuevo `app/api/trackers/contactos/analizar-perfil/route.ts` (mismo patrón
+  que el resto de los proxies de esta sección); `ENLACES_CONTACTOS` nuevo en
+  `lib/navegacion-secciones.ts` ("Carga de contactos" + "Analizar contacto"); `app/networking/page.tsx`
+  ahora usa `BarraLateralSeccion` (antes no la necesitaba, con un solo contenido); página nueva
+  `app/networking/analizar/page.tsx` con el componente `components/trackers/contactos/FormularioAnalizarContacto.tsx`
+  (pestañas "Analizar un perfil" / "Guía de búsqueda", cada una habla con su propio endpoint).
+- **Verificado:** `npx tsc --noEmit` y `npx eslint` (acotado a los archivos tocados) limpios. El
+  backend **no se pudo compilar de punta a punta** — `mvn compile` falla en
+  `ContenidoServicio.java` (getters/setters de Lombok no encontrados en `ImagenEjemploContenido`,
+  `ImagenEjemploPreferencia`, `PosteoGenerado`, `EjemploContenido`) — se confirmó con `git stash`
+  que el error **ya existía antes de esta sesión** (ningún archivo de `contenido/` fue tocado
+  acá), así que es un problema preexistente y ajeno a este cambio, no algo que haya introducido
+  esta sesión. Sigue pendiente de una sesión futura arreglarlo para poder volver a compilar todo
+  el backend.
+
+**Decisiones técnicas tomadas:**
+- El análisis de perfil pegado no persiste nada (ni tabla ni entidad nueva) — igual que la guía de
+  búsqueda y el mensaje de reconexión, es una utilidad de punto en el tiempo, no un registro del
+  tracker.
+- Pestañas en vez de dos tarjetas simultáneas: pedido explícito del usuario tras la pregunta de
+  aprobación del plan.
+
+**Pendiente / próximos pasos:**
+- Arreglar el problema preexistente de compilación en `com.proyecto.contenido` (Lombok no genera
+  getters/setters en `ImagenEjemploContenido`/`ImagenEjemploPreferencia`/`PosteoGenerado`/`EjemploContenido`)
+  antes de poder correr `mvn test`/`mvn compile` de punta a punta otra vez.
+- Los mismos pendientes de entradas anteriores (imágenes de onboarding, mapa de empresas por
+  ciudad).
+
+**Bloqueos o dudas (si aplica):**
+- Ninguno nuevo sobre lo implementado en esta sesión — ver el problema de compilación preexistente
+  arriba, que bloquea verificar el backend completo pero no está relacionado a este cambio.

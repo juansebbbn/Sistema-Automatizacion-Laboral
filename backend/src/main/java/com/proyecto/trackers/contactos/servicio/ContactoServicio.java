@@ -7,6 +7,8 @@ import com.proyecto.onboarding.servicio.ResumenPerfilTexto;
 import com.proyecto.onboarding.dto.PerfilMarcaPersonalRespuesta;
 import com.proyecto.trackers.contactos.servicio.ImportadorConnectionsCsv.ContactoCsv;
 import com.proyecto.trackers.contactos.dto.ActualizarContactoSolicitud;
+import com.proyecto.trackers.contactos.dto.AnalisisPerfilRespuesta;
+import com.proyecto.trackers.contactos.dto.AnalizarPerfilSolicitud;
 import com.proyecto.trackers.contactos.dto.ContactoRespuesta;
 import com.proyecto.trackers.contactos.dto.CrearContactoSolicitud;
 import com.proyecto.trackers.contactos.dto.GuiaBusquedaSolicitud;
@@ -68,6 +70,30 @@ public class ContactoServicio {
             """;
 
     private static final String PROMPT_USUARIO_GUIA_BUSQUEDA = "A quién quiero encontrar: %s";
+
+    private static final String PROMPT_SISTEMA_ANALIZAR_PERFIL = """
+            Sos un asistente de networking profesional que analiza el perfil de LinkedIn de UNA \
+            persona (pegado a mano por el usuario, nunca scrapeado) contra el perfil de marca \
+            personal del usuario, para decidir si vale la pena contactarla y cómo. Respondés \
+            ÚNICAMENTE con un JSON válido, sin texto adicional ni bloque de código markdown, con \
+            esta forma exacta: {"scoreCompatibilidad": 0-100, "porQueValeLaPena": "2-3 frases con \
+            las señales concretas del perfil que la hacen valiosa para este usuario", \
+            "comoAbordarlo": "1-2 frases con el ángulo o excusa concreta para escribirle", \
+            "mensajeApertura": "mensaje de 50-70 palabras, listo para enviar"}
+
+            Reglas para "mensajeApertura": mismo criterio que un mensaje de reconexión — breve, \
+            cálido pero profesional, sin sonar a plantilla genérica, y sin pedir nada de entrada.
+
+            Perfil de marca personal del usuario (para calibrar el score y la voz del mensaje):
+            %s
+            """;
+
+    private static final String PROMPT_USUARIO_ANALIZAR_PERFIL = """
+            Texto del perfil de LinkedIn a analizar:
+            \"\"\"
+            %s
+            \"\"\"
+            """;
 
     private final ContactoRepository contactoRepositorio;
     private final InteraccionContactoRepository interaccionRepositorio;
@@ -215,6 +241,16 @@ public class ContactoServicio {
         String promptUsuario = PROMPT_USUARIO_GUIA_BUSQUEDA.formatted(solicitud.contexto());
 
         return anthropicCliente.generarJson(promptSistema, promptUsuario, TextoGeneradoRespuesta.class);
+    }
+
+    /** Analiza un perfil de LinkedIn pegado a mano por el usuario — nunca se hace fetch ni scraping (principio rector). */
+    public AnalisisPerfilRespuesta analizarPerfil(AnalizarPerfilSolicitud solicitud) {
+        PerfilMarcaPersonalRespuesta perfil = perfilServicio.obtener();
+
+        String promptSistema = PROMPT_SISTEMA_ANALIZAR_PERFIL.formatted(ResumenPerfilTexto.construir(perfil));
+        String promptUsuario = PROMPT_USUARIO_ANALIZAR_PERFIL.formatted(solicitud.texto());
+
+        return anthropicCliente.generarJson(promptSistema, promptUsuario, AnalisisPerfilRespuesta.class);
     }
 
     /**

@@ -7,11 +7,11 @@ import TablaCandidaturas from "@/components/trackers/candidaturas/TablaCandidatu
 import FormularioNuevaCandidatura from "@/components/trackers/candidaturas/FormularioNuevaCandidatura";
 import { llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
-import { ENLACES_OFERTAS } from "@/lib/navegacion-secciones";
+import { ENLACES_SEGUIMIENTO } from "@/lib/navegacion-secciones";
 import type { Candidatura, Contacto, ResumenCandidaturas } from "@/lib/tipos";
 
-// Tracker de candidaturas, ahora parte de la sección Ofertas (CAMBIOS.md, 21/08/2026) — antes
-// vivía bajo el hub genérico /trackers junto con los otros dos trackers.
+// Tracker de candidaturas, ahora parte de la sección Seguimiento (CAMBIOS.md, 27/08/2026) — antes
+// vivía dentro de Ofertas.
 export default async function PaginaCandidaturas({
   searchParams,
 }: {
@@ -39,13 +39,13 @@ export default async function PaginaCandidaturas({
     <>
       <BarraNavegacion />
       <div className="flex flex-col gap-6 px-6 py-10 lg:flex-row lg:gap-8">
-        <BarraLateralSeccion enlaces={ENLACES_OFERTAS} />
+        <BarraLateralSeccion enlaces={ENLACES_SEGUIMIENTO} />
         <main className="min-w-0 flex-1">
           <div className="max-w-6xl space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h1 className="text-2xl font-semibold text-shell-ink">Seguimiento de candidaturas laborales</h1>
               <ToggleVista
-                base="/ofertas/candidaturas"
+                base="/seguimiento/candidaturas"
                 vistaActual={vistaActual}
                 opciones={[
                   { valor: "", etiqueta: "Tabla" },

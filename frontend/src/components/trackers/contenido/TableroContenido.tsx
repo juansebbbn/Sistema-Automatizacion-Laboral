@@ -30,7 +30,7 @@ export default function TableroContenido({ items }: { items: ItemContenido[] }) 
       obtenerEtapa={(i) => i.estado}
       renderCard={(item) => (
         <div className="space-y-2 rounded-lg border border-border bg-white p-3 shadow-sm">
-          <Link href={`/contenido/tracker/${item.id}`} className="block text-sm font-medium text-ink hover:text-contenido">
+          <Link href={`/seguimiento/contenido/${item.id}`} className="block text-sm font-medium text-ink hover:text-contenido">
             {item.titulo}
           </Link>
           <p className="text-xs text-slate-soft">

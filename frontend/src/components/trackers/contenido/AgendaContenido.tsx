@@ -23,7 +23,7 @@ export default function AgendaContenido({ items }: { items: ItemContenido[] }) {
         {conFecha.map((item) => (
           <Link
             key={item.id}
-            href={`/contenido/tracker/${item.id}`}
+            href={`/seguimiento/contenido/${item.id}`}
             className="flex items-center gap-4 rounded-lg border border-border bg-white p-3 shadow-sm hover:border-contenido"
           >
             <span className="w-24 shrink-0 font-data text-xs text-slate-soft">
@@ -48,7 +48,7 @@ export default function AgendaContenido({ items }: { items: ItemContenido[] }) {
           {sinFecha.map((item) => (
             <Link
               key={item.id}
-              href={`/contenido/tracker/${item.id}`}
+              href={`/seguimiento/contenido/${item.id}`}
               className="flex items-center gap-4 rounded-lg border border-border bg-white p-3 shadow-sm hover:border-contenido"
             >
               <span className="grow text-sm font-medium text-ink">{item.titulo}</span>

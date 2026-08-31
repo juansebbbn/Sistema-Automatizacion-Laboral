@@ -50,7 +50,7 @@ export default function FichaCandidatura({
     if (!confirm(`¿Eliminar la candidatura en ${candidatura.empresa}? Esta acción no se puede deshacer.`)) return;
     setEliminando(true);
     await fetch(`/api/trackers/candidaturas/${candidatura.id}`, { method: "DELETE" });
-    router.push("/ofertas/candidaturas");
+    router.push("/seguimiento/candidaturas");
     router.refresh();
   }
 

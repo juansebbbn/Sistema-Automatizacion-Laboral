@@ -200,7 +200,7 @@ export default function TablaContactos({ contactos }: { contactos: Contacto[] })
                 <td className="px-3 py-2 font-data text-slate-soft">{c.scoreAlineacion ?? "—"}</td>
                 <td className="px-3 py-2 font-data text-xs text-slate-soft">{new Date(c.actualizadoEn).toLocaleDateString("es-AR")}</td>
                 <td className="px-3 py-2">
-                  <Link href={`/networking/tracker/${c.id}`} className="whitespace-nowrap text-xs font-medium text-primary hover:underline">
+                  <Link href={`/seguimiento/contactos/${c.id}`} className="whitespace-nowrap text-xs font-medium text-primary hover:underline">
                     Ver →
                   </Link>
                 </td>

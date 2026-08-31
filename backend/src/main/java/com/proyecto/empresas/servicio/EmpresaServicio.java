@@ -9,6 +9,7 @@ import com.proyecto.empresas.dto.CrearInteraccionEmpresaSolicitud;
 import com.proyecto.empresas.dto.EmpresaDetalleRespuesta;
 import com.proyecto.empresas.dto.EmpresaRespuesta;
 import com.proyecto.empresas.dto.InteraccionEmpresaRespuesta;
+import com.proyecto.empresas.dto.ProximoPasoEmpresaRespuesta;
 import com.proyecto.empresas.excepcion.EmpresaNoEncontradaExcepcion;
 import com.proyecto.empresas.modelo.ContactoEmpresa;
 import com.proyecto.empresas.modelo.Empresa;
@@ -125,6 +126,16 @@ public class EmpresaServicio {
         obtenerEntidadOLanzar(empresaId); // valida que la empresa sea del usuario actual antes de listar
         return interaccionRepositorio.findAllByEmpresaIdOrderByFechaDesc(empresaId).stream()
                 .map(InteraccionEmpresaRespuesta::desdeEntidad)
+                .toList();
+    }
+
+    /** Alimenta la agenda combinada de "Seguimiento" (CAMBIOS.md, 27/08/2026) — ver InteraccionEmpresaRepository. */
+    public List<ProximoPasoEmpresaRespuesta> listarProximosPasos() {
+        return interaccionRepositorio
+                .findAllByEmpresa_UsuarioIdAndFechaProximoPasoIsNotNullOrderByFechaProximoPasoAsc(
+                        contextoUsuarioActual.usuarioId())
+                .stream()
+                .map(ProximoPasoEmpresaRespuesta::desdeEntidad)
                 .toList();
     }
 

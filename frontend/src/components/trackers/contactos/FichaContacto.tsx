@@ -48,7 +48,7 @@ export default function FichaContacto({
     if (!confirm(`¿Eliminar a ${contacto.nombre}? Esta acción no se puede deshacer.`)) return;
     setEliminando(true);
     await fetch(`/api/trackers/contactos/${contacto.id}`, { method: "DELETE" });
-    router.push("/networking/tracker");
+    router.push("/seguimiento/contactos");
     router.refresh();
   }
 

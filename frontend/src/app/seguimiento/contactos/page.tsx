@@ -6,13 +6,12 @@ import TablaContactos from "@/components/trackers/contactos/TablaContactos";
 import FormularioNuevoContacto from "@/components/trackers/contactos/FormularioNuevoContacto";
 import { llamarApi, redirigirSiSesionInvalida } from "@/lib/api-cliente";
 import { obtenerTokenSesion } from "@/lib/auth";
-import { ENLACES_NETWORKING } from "@/lib/navegacion-secciones";
+import { ENLACES_SEGUIMIENTO } from "@/lib/navegacion-secciones";
 import type { Contacto } from "@/lib/tipos";
 
-// Tracker de contactos (CAMBIOS.md, 21/08/2026) — separado de la carga (/networking): acá se hace
-// seguimiento de los contactos ya cargados (tablero o tabla) y también el alta manual (pedido
-// puntual del usuario: el botón de "+ Nuevo contacto" se mudó acá — /networking quedó dedicada
-// solo a la importación masiva del CSV de LinkedIn).
+// Tracker de contactos, ahora parte de la sección Seguimiento (CAMBIOS.md, 27/08/2026) — antes
+// vivía dentro de Networking. El alta manual ("+ Nuevo contacto") se queda acá; /networking quedó
+// dedicada solo a la importación masiva del CSV de LinkedIn.
 export default async function PaginaTrackerContactos({
   searchParams,
 }: {
@@ -34,7 +33,7 @@ export default async function PaginaTrackerContactos({
     <>
       <BarraNavegacion />
       <div className="flex flex-col gap-6 px-6 py-10 lg:flex-row lg:gap-8">
-        <BarraLateralSeccion enlaces={ENLACES_NETWORKING} />
+        <BarraLateralSeccion enlaces={ENLACES_SEGUIMIENTO} />
         <main className="min-w-0 flex-1">
           <div className="max-w-5xl space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
@@ -45,7 +44,7 @@ export default async function PaginaTrackerContactos({
                 </p>
               </div>
               <ToggleVista
-                base="/networking/tracker"
+                base="/seguimiento/contactos"
                 vistaActual={vistaActual}
                 opciones={[
                   { valor: "", etiqueta: "Tabla" },

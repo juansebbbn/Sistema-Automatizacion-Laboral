@@ -132,7 +132,7 @@ export default function TablaEmpresas({ empresas }: { empresas: Empresa[] }) {
                 </td>
                 <td className="px-3 py-2 font-data text-xs text-slate-soft">{new Date(e.actualizadoEn).toLocaleDateString("es-AR")}</td>
                 <td className="px-3 py-2">
-                  <Link href={`/empresas/${e.id}`} className="whitespace-nowrap text-xs font-medium text-primary hover:underline">
+                  <Link href={`/seguimiento/empresas/${e.id}`} className="whitespace-nowrap text-xs font-medium text-primary hover:underline">
                     Ver →
                   </Link>
                 </td>

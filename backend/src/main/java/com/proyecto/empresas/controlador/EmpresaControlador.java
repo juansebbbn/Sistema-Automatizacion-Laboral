@@ -8,6 +8,7 @@ import com.proyecto.empresas.dto.CrearInteraccionEmpresaSolicitud;
 import com.proyecto.empresas.dto.EmpresaDetalleRespuesta;
 import com.proyecto.empresas.dto.EmpresaRespuesta;
 import com.proyecto.empresas.dto.InteraccionEmpresaRespuesta;
+import com.proyecto.empresas.dto.ProximoPasoEmpresaRespuesta;
 import com.proyecto.empresas.servicio.EmpresaServicio;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
@@ -41,6 +42,14 @@ public class EmpresaControlador {
     @GetMapping
     public List<EmpresaRespuesta> listar() {
         return servicio.listar();
+    }
+
+    // Declarado antes de "/{id}" a propósito: alimenta la agenda combinada de "Seguimiento"
+    // (CAMBIOS.md, 27/08/2026) y un path literal tiene que quedar claramente separado del
+    // path variable de al lado para no confundir la lectura del archivo.
+    @GetMapping("/proximos-pasos")
+    public List<ProximoPasoEmpresaRespuesta> proximosPasos() {
+        return servicio.listarProximosPasos();
     }
 
     @GetMapping("/{id}")
